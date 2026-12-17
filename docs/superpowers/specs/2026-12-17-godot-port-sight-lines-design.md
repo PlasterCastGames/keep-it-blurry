@@ -108,3 +108,22 @@ use simple placeholder shapes and sounds.
 
 Scene layout, test tool, visual style of beams and markers, and balance tuning.
 Difficulty has not been checked since the placement changes.
+
+## Later idea: day to night (not in this milestone)
+
+The owner's idea. Placement happens in daytime. When the wave starts it turns to night,
+and sight lines become light sources that brighten what they point at. Each human type
+lights the scene differently:
+
+| Human | Look |
+|---|---|
+| Standard human | ordinary flashlight |
+| The next step up | lantern |
+| TV Ghost Hunters (night-vision goggles) | area lit green |
+| Documentary Crew (boss) | something like FLIR thermal |
+
+Open for later: a lantern might light all around instead of in a cone, and thermal might
+see through some cover.
+
+**What this asks of the first build:** each human type defines its own sight shape and
+look in data, so these can be added without rewriting the sight rules.
