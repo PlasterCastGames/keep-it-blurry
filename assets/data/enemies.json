@@ -1,0 +1,47 @@
+[
+  {
+    "id": "tourist",
+    "name": "Lost Tourist",
+    "tagline": "Wanders the trail waving a selfie stick.",
+    "maxHp": 48,
+    "speed": 0.9,
+    "reward": 12,
+    "leakClarity": 18,
+    "canFocus": false,
+    "focusInterval": 0,
+    "focusDuration": 0,
+    "focusClarity": 0,
+    "color": "#f4a261",
+    "accent": "#2a9d8f"
+  },
+  {
+    "id": "blogger",
+    "name": "Conspiracy Blogger",
+    "tagline": "Fast livestreamer who drops bonus Pinecones!",
+    "maxHp": 32,
+    "speed": 1.55,
+    "reward": 18,
+    "leakClarity": 15,
+    "canFocus": false,
+    "focusInterval": 0,
+    "focusDuration": 0,
+    "focusClarity": 0,
+    "color": "#e76f51",
+    "accent": "#ffe66d"
+  },
+  {
+    "id": "birdwatcher",
+    "name": "Telephoto Birdwatcher",
+    "tagline": "Stops to focus a giant lens — blind or defeat them before the shutter clicks!",
+    "maxHp": 64,
+    "speed": 0.82,
+    "reward": 22,
+    "leakClarity": 20,
+    "canFocus": true,
+    "focusInterval": 5.5,
+    "focusDuration": 3.4,
+    "focusClarity": 8,
+    "color": "#457b9d",
+    "accent": "#a8dadc"
+  }
+]

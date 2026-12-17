@@ -1,0 +1,46 @@
+{
+  "potato": {
+    "stars": 3,
+    "rating": "Potato Quality (144p!)",
+    "bonusPinecones": 30,
+    "rarity": "Legendary Fail",
+    "headlines": [
+      "Just a Weird Tree Stump?",
+      "Giant Thumb Covers Entire Lens!",
+      "Forgot to Take the Lens Cap Off!",
+      "Local Hiker Photographs Own Shoe"
+    ]
+  },
+  "blurry": {
+    "stars": 2,
+    "rating": "Classic Blur",
+    "bonusPinecones": 18,
+    "rarity": "Grainy VHS",
+    "headlines": [
+      "Bigfoot or Very Hairy Hiker?",
+      "Suspicious Smudge Spotted Near Picnic Table",
+      "Is That a Moth or a Flying Toaster?"
+    ]
+  },
+  "tooClose": {
+    "stars": 1,
+    "rating": "Too Close!",
+    "bonusPinecones": 8,
+    "rarity": "Slightly Fuzzy",
+    "headlines": [
+      "Wait... That's Definitely a Monster!",
+      "Cryptid Caught Waving Arms in 720p!",
+      "Tourists Almost Get a Clear Shot!"
+    ]
+  },
+  "exposed": {
+    "stars": 0,
+    "rating": "4K Exposed!",
+    "bonusPinecones": 0,
+    "rarity": "Front Page Disaster",
+    "headlines": [
+      "CRYPTID CONFIRMED! Tour Buses Inbound!",
+      "4K Portrait of Bigfoot Looking Annoyed!"
+    ]
+  }
+}
