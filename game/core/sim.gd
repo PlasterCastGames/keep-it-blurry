@@ -43,14 +43,21 @@ func wave_def() -> Dictionary:
 	return data.map.waves[mini(wave_index, wave_count() - 1)]
 
 
-## The camera types the coming (or current) wave brings.
-func next_wave_sights() -> Array[Dictionary]:
+## The human types the coming (or current) wave brings.
+func next_wave_cameras() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	var seen := {}
 	for group: Dictionary in wave_def().spawns:
 		if not seen.has(group.enemyId):
 			seen[group.enemyId] = true
-			result.append(data.enemies[group.enemyId].sight)
+			result.append(data.enemies[group.enemyId])
+	return result
+
+
+func next_wave_sights() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for camera in next_wave_cameras():
+		result.append(camera.sight)
 	return result
 
 

@@ -22,6 +22,7 @@ var _hint: Label
 var _inspector: HBoxContainer
 var _unit_name: Label
 var _sell: Button
+var _done: Button
 var _move: Button
 var _cards: Dictionary = {}
 var _fog: Button
@@ -54,13 +55,15 @@ func build(sim: Sim, board: BoardView) -> void:
 	board.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(board)
 
+	# Always in the layout, so selecting a cryptid never moves the board.
 	_inspector = HBoxContainer.new()
+	_inspector.custom_minimum_size.y = TOUCH
 	column.add_child(_inspector)
 	_unit_name = _label(_inspector, 28)
 	_unit_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_move = _button(_inspector, "Move", move_pressed.emit)
 	_sell = _button(_inspector, "Sell", sell_pressed.emit)
-	_button(_inspector, "Done", done_pressed.emit)
+	_done = _button(_inspector, "Done", done_pressed.emit)
 
 	var cards := HBoxContainer.new()
 	column.add_child(cards)
@@ -117,8 +120,12 @@ func refresh(sim: Sim, state: Dictionary) -> void:
 	_mute.text = "Muted" if state.muted else "Sound"
 
 	var unit := sim.find_unit(state.selected)
-	_inspector.visible = unit != null
-	if unit != null:
+	_inspector.modulate.a = 1.0 if unit != null else 0.0
+	_sell.disabled = unit == null
+	_done.disabled = unit == null
+	if unit == null:
+		_move.disabled = true
+	else:
 		var def: Dictionary = sim.data.cryptids[unit.type_id]
 		_unit_name.text = def.name
 		_sell.text = "Sell +%d" % sim.sell_refund(unit)

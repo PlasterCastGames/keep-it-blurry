@@ -1,6 +1,6 @@
 # Godot port with camera sight lines
 
-Status: approved 2026-12-17; preview revised to three levels, awaiting review with the plan
+Status: approved 2026-12-17; preview measure changed during the final review, owner to confirm
 
 ## Intent
 
@@ -83,18 +83,20 @@ the end-of-wave Polaroid and headlines.
 
 ## Placement preview
 
-While placing, each allowed tile is marked by how often the next wave's cameras could
-see it, over all trail positions and sweep angles:
+While placing, each allowed tile is marked by how close the next wave's cameras come to
+photographing it on one walk past, trying several sweep timings:
 
-| Mark | Share of trail positions that can see the tile |
+| Mark | Fullest the shutter gets |
 |---|---|
-| Hidden | under 8% |
-| Risky | 8% to under 15% |
-| Exposed | 15% or more |
+| Hidden | under half |
+| Risky | half to not quite full |
+| Exposed | full: a photo |
 
-Selecting a tile also shows which trail stretches can see it. A yes-or-no mark was
-dropped: in a check of the current map only 1 or 2 tiles per cryptid are never seen.
-The percentages are starting values to tune.
+A camera that stops to shoot takes the photo as soon as it sees the tile. Selecting a
+tile also shows which trail stretches can see it.
+
+An earlier measure (share of the trail that can see a tile) was replaced after review:
+many tiles it called hidden were still photographed.
 
 ## How it gets built (builder's calls, open to correction)
 

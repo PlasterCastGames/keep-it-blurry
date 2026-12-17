@@ -13,6 +13,7 @@ var sfx: Sfx
 var _flash: String = ""
 var _flash_time: float = 0.0
 var _marks_key: String = ""
+var _peaks: Dictionary = {}
 var _photo_shown: bool = false
 
 
@@ -54,6 +55,7 @@ func new_game() -> void:
 	hud.done_pressed.connect(_clear_selection)
 	placing = "bigfoot"
 	_marks_key = ""
+	_peaks = {}
 	_clear_selection()
 	_apply_safe_area()
 
@@ -152,9 +154,13 @@ func _refresh_marks() -> void:
 		tiles = sim.reposition_tiles(mover)
 	else:
 		tiles = sim.grid.valid_placements(sim.data.cryptids[type_id], sim.occupied())
-	var sights := sim.next_wave_sights()
+	var cameras := sim.next_wave_cameras()
+	var slow := float(sim.data.cryptids[type_id].slowFactor)
 	for t in tiles:
-		board.marks[t] = Exposure.level(Exposure.share(sim.grid, sights, t))
+		var cached := "%d|%s|%s" % [sim.wave_index, slow, t]
+		if not _peaks.has(cached):
+			_peaks[cached] = Exposure.peak(sim.grid, cameras, t, slow)
+		board.marks[t] = Exposure.level(_peaks[cached])
 
 
 func _on_card(type_id: String) -> void:
