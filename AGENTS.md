@@ -6,7 +6,9 @@ Guidance for AI coding agents working in the **Keep It Blurry** repository.
 
 **Keep It Blurry** is a casual, lighthearted mobile Tower Defense game where the player controls cryptids defending their forest sanctuary from camera-wielding humans.
 - **Source of truth for game design:** [`docs/GDD.md`](docs/GDD.md)
-- **Current stage:** Playable Vertical Slice (TypeScript + Vite + HTML5 Canvas 2D, Portrait PWA).
+- **Current stage:** Godot 4.8 port of the vertical slice (GDScript, portrait, Android first). The TypeScript prototype stays until the port matches it.
+- **Godot layout:** `game/core/` (rules, no nodes or drawing), `game/view/` (scenes, drawing, input), `game/tests/`.
+- **Godot commands:** `game/tests/run.sh` (tests), `godot --path .` (play), `godot --headless --path . --export-debug "Android" build/keep-it-blurry.apk` (phone build).
 
 ## Core Design Pillars (Keep These Front and Center)
 
@@ -18,7 +20,8 @@ Guidance for AI coding agents working in the **Keep It Blurry** repository.
 ## Repository Layout & Split Licensing
 
 Respect the split-license boundary defined in [`LICENSE.md`](LICENSE.md):
-- `src/` — MIT-licensed source code:
+- `game/` — MIT-licensed Godot source (GDScript).
+- `src/` — MIT-licensed TypeScript prototype:
   - `src/core/` — Pure, DOM-free TypeScript game simulation (grid, pathfinding, placement validation, Clarity math, wave loop) + Vitest unit tests.
   - `src/render/` — HTML5 Canvas 2D renderer and Polaroid snapshot generator.
   - `src/main.ts` & `src/style.css` — Mobile-first portrait HUD, touch/mouse input, and wave-end modals.
@@ -37,6 +40,7 @@ Keep engine-agnostic game rules and balancing tables cleanly separated and **dat
 ## Working Agreements for Agents
 
 - **Update docs when decisions solidify:** Whenever a design rule, mechanic, or technical choice is finalized, update `docs/GDD.md` (or add a focused doc under `docs/`) so future sessions stay aligned.
+- **Keep `game/core/` pure and testable:** no nodes, scenes, input or drawing; cover rule changes in `game/tests/`.
 - **Keep `src/core/` pure and testable:** Never import DOM or Canvas APIs into `src/core/`. All grid placement rules, obstacle pathfinding, and Clarity mechanics should remain deterministic and unit-tested.
 - **Optimize for Portrait mobile playtesting:** Keep touch targets thumb-friendly, text crisp and readable for a 9-year-old, and visuals expressive without clutter.
 - **Verify changes:** Run `npm run typecheck`, `npm run test`, and `npm run build` whenever source code is added or modified.

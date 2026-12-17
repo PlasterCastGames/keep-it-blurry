@@ -6,7 +6,14 @@ Keep the photos blurry. Protect the sanctuary. Collect the funniest photographic
 
 ## Status
 
-**Vertical Slice Prototype** — Built with **TypeScript + Vite + HTML5 Canvas 2D (Portrait PWA)** for zero-friction playtesting on phones, tablets, and desktop browsers.
+**Vertical slice, moving to Godot 4.8** (GDScript, portrait, Android first).
+
+```bash
+godot --path .        # play
+game/tests/run.sh     # tests
+```
+
+The earlier TypeScript + Vite prototype is still here until the Godot version matches it; the commands below are for that prototype.
 
 ## Quick Start
 
@@ -33,6 +40,7 @@ Open the local URL on your computer, or open the Network URL on a phone/tablet o
 
 ```text
 keep-it-blurry/
+├── game/          # Godot game: core rules, view, tests (MIT)
 ├── docs/          # Game design & technical decision docs
 ├── src/           # Game source code (MIT)
 │   ├── core/      # Pure simulation: grid, placement, pathfinding, Clarity loop
