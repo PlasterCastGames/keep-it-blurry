@@ -6,5 +6,5 @@ GODOT="${GODOT:-$(command -v godot || echo "$HOME/.local/bin/godot")}"
 out=$("$GODOT" --headless --path . -s res://game/tests/run.gd 2>&1)
 status=$?
 echo "$out"
-grep -qE 'SCRIPT ERROR|Parse Error' <<<"$out" && status=1
+grep -qE 'SCRIPT ERROR|Parse Error|^ERROR:' <<<"$out" && status=1
 exit $status
