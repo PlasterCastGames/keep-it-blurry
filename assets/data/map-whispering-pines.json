@@ -34,7 +34,12 @@
     { "col": 3, "row": 5, "kind": "boulder" },
     { "col": 4, "row": 6, "kind": "pine" },
     { "col": 2, "row": 8, "kind": "boulder" },
-    { "col": 4, "row": 0, "kind": "pine" }
+    { "col": 4, "row": 0, "kind": "pine" },
+    { "col": 4, "row": 3, "kind": "boulder" },
+    { "col": 6, "row": 3, "kind": "pine" },
+    { "col": 2, "row": 5, "kind": "pine" },
+    { "col": 0, "row": 6, "kind": "boulder" },
+    { "col": 3, "row": 8, "kind": "pine" }
   ],
   "waves": [
     {
