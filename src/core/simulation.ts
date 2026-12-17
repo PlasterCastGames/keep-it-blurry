@@ -72,6 +72,7 @@ export function createGameState(
     polaroidHistory: [],
     nextUid: 1,
     totalDefeated: 0,
+    soundEvents: [],
   };
 }
 
@@ -205,6 +206,7 @@ export function triggerFogCloud(state: GameState): boolean {
 
   state.fogCooldown = state.fogMaxCooldown;
   state.fogActiveTimer = state.fogDuration;
+  state.soundEvents.push('fog_cloud');
 
   // Shave a bit of Clarity off!
   state.clarity = Math.max(0, state.clarity - FOG_CLARITY_REDUCTION);
@@ -247,6 +249,7 @@ export function triggerFogCloud(state: GameState): boolean {
 function addClarity(state: GameState, amount: number, x: number, y: number, label: string): void {
   state.clarity = Math.min(100, state.clarity + amount);
   state.waveClarityGained = Math.min(100, state.waveClarityGained + amount);
+  state.soundEvents.push('camera_snap');
 
   state.effects.push({
     uid: allocUid(state, 'fx'),
@@ -395,6 +398,7 @@ function applyDamageToEnemy(
     enemy.focusProgress = 0;
     enemy.focusTargetUid = null;
     enemy.focusCooldown = 0;
+    state.soundEvents.push('blinded');
     state.effects.push({
       uid: allocUid(state, 'fx'),
       kind: 'blinded',
@@ -575,6 +579,7 @@ export function stepSimulation(state: GameState, dt: number): void {
 
     const projKind =
       def.id === 'bigfoot' ? 'boulder' : def.id === 'mothman' ? 'beam' : 'claw';
+    state.soundEvents.push(projKind);
     state.projectiles.push({
       uid: allocUid(state, 'proj'),
       kind: projKind,
@@ -610,6 +615,7 @@ export function stepSimulation(state: GameState, dt: number): void {
       if (def) {
         state.pinecones += def.reward;
         state.totalDefeated += 1;
+        state.soundEvents.push('enemy_defeated');
         state.effects.push({
           uid: allocUid(state, 'fx'),
           kind: 'floating_text',
