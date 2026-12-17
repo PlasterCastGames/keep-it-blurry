@@ -8,10 +8,12 @@ var placing: String = "bigfoot"
 var selected: int = -1
 var moving: bool = false
 var speed: int = 1
-var muted: bool = false
+var modal: PolaroidModal
+var sfx: Sfx
 var _flash: String = ""
 var _flash_time: float = 0.0
 var _marks_key: String = ""
+var _photo_shown: bool = false
 
 
 func _ready() -> void:
@@ -20,6 +22,8 @@ func _ready() -> void:
 	background.color = Color("1f3a2b")
 	background.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(background)
+	sfx = Sfx.new()
+	add_child(sfx)
 	new_game()
 	get_viewport().size_changed.connect(_apply_safe_area)
 
@@ -27,6 +31,7 @@ func _ready() -> void:
 func new_game() -> void:
 	if hud != null:
 		hud.queue_free()
+		modal.queue_free()
 	sim = Sim.new(GameData.load_all())
 	board = BoardView.new()
 	board.setup(sim)
@@ -35,11 +40,15 @@ func new_game() -> void:
 	hud.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(hud)
 	hud.build(sim, board)
+	modal = PolaroidModal.new()
+	add_child(modal)
+	modal.continued.connect(_on_continued)
+	_photo_shown = false
 	hud.card_pressed.connect(_on_card)
 	hud.fog_pressed.connect(_on_fog)
 	hud.start_pressed.connect(_on_start)
 	hud.speed_pressed.connect(func() -> void: speed = 2 if speed == 1 else 1)
-	hud.mute_pressed.connect(func() -> void: muted = not muted)
+	hud.mute_pressed.connect(func() -> void: sfx.muted = not sfx.muted)
 	hud.sell_pressed.connect(_on_sell)
 	hud.move_pressed.connect(func() -> void: moving = not moving)
 	hud.done_pressed.connect(_clear_selection)
@@ -75,6 +84,9 @@ func _process(delta: float) -> void:
 	if sim.find_unit(selected) == null:
 		selected = -1
 		moving = false
+	if not _photo_shown and (sim.phase == "wave_summary" or sim.phase == "game_over"):
+		_photo_shown = true
+		modal.show_result(sim.last_polaroid, sim.phase == "game_over", sim.wave_index + 1 >= sim.wave_count())
 	_refresh_marks()
 	board.selected_uid = selected
 	board.animate(delta)
@@ -84,12 +96,21 @@ func _process(delta: float) -> void:
 		"selected": selected,
 		"moving": moving,
 		"speed": speed,
-		"muted": muted,
+		"muted": sfx.muted,
 	})
 
 
 func _on_event(event: Dictionary) -> void:
 	board.add_event(event)
+	sfx.play(event.kind)
+
+
+func _on_continued() -> void:
+	if sim.phase == "game_over":
+		new_game()
+		return
+	sim.acknowledge_polaroid()
+	_photo_shown = false
 
 
 func flash(message: String, seconds: float = 2.4) -> void:
