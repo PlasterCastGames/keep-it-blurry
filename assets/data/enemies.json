@@ -18,7 +18,9 @@
       "halfAngle": 30,
       "shutter": 2.0,
       "clarity": 4,
-      "stops": false
+      "stops": false,
+      "shape": "cone",
+      "color": "#fff4aa"
     }
   },
   {
@@ -40,7 +42,9 @@
       "halfAngle": 36,
       "shutter": 1.5,
       "clarity": 4,
-      "stops": false
+      "stops": false,
+      "shape": "cone",
+      "color": "#fff4aa"
     }
   },
   {
@@ -62,7 +66,9 @@
       "halfAngle": 16,
       "shutter": 2.6,
       "clarity": 8,
-      "stops": true
+      "stops": true,
+      "shape": "cone",
+      "color": "#fff4aa"
     }
   }
 ]
