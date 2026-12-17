@@ -1,6 +1,6 @@
 # Godot port with camera sight lines
 
-Status: awaiting approval
+Status: approved 2026-12-17; preview revised to three levels, awaiting review with the plan
 
 ## Intent
 
@@ -81,11 +81,20 @@ boulders at (4,3) and (0,6); pines at (6,3), (2,5) and (3,8).
 Economy and refunds, the five waves, Fog Cloud cooldown and effects, Clarity grades,
 the end-of-wave Polaroid and headlines.
 
-## Placement preview (proposed, not yet discussed)
+## Placement preview
 
-While placing, each allowed tile is marked "hidden" or "can be seen", judged against
-every camera type at every trail position and sweep angle. Without it, players must
-guess where to hide. Selecting a tile also shows which trail stretches can see it.
+While placing, each allowed tile is marked by how often the next wave's cameras could
+see it, over all trail positions and sweep angles:
+
+| Mark | Share of trail positions that can see the tile |
+|---|---|
+| Hidden | under 8% |
+| Risky | 8% to under 15% |
+| Exposed | 15% or more |
+
+Selecting a tile also shows which trail stretches can see it. A yes-or-no mark was
+dropped: in a check of the current map only 1 or 2 tiles per cryptid are never seen.
+The percentages are starting values to tune.
 
 ## How it gets built (builder's calls, open to correction)
 
