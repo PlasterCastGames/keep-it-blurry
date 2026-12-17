@@ -1,0 +1,446 @@
+:root {
+  --bg-deep: #122118;
+  --bg-panel: #1d3426;
+  --bg-card: #284635;
+  --border-soft: rgba(255, 255, 255, 0.14);
+  --text-main: #f6f8f2;
+  --text-muted: #b7ceb9;
+  --accent-gold: #ffd166;
+  --accent-green: #70e000;
+  --accent-red: #ff595e;
+  --accent-sky: #74c6ff;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: radial-gradient(circle at top, #1f3d2b 0%, #0d1912 100%);
+  color: var(--text-main);
+  font-family: 'Trebuchet MS', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  overflow: hidden;
+}
+
+.phone-shell {
+  max-width: 440px;
+  height: 100dvh;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-deep);
+  box-shadow: 0 0 40px rgba(0, 0, 0, 0.55);
+  position: relative;
+}
+
+/* Top HUD */
+.top-hud {
+  padding: 10px 12px 8px;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.hud-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.brand-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.brand-title {
+  font-weight: 900;
+  font-size: 1rem;
+  letter-spacing: 0.2px;
+  color: var(--accent-gold);
+}
+
+.wave-badge {
+  background: rgba(255, 255, 255, 0.12);
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.hud-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pinecone-pill {
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255, 209, 102, 0.35);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-weight: 800;
+  font-size: 0.88rem;
+  color: var(--accent-gold);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.icon-btn {
+  border: 1px solid var(--border-soft);
+  background: var(--bg-card);
+  color: var(--text-main);
+  font-weight: 800;
+  font-size: 0.78rem;
+  border-radius: 8px;
+  padding: 4px 9px;
+  cursor: pointer;
+}
+
+.icon-btn.active {
+  background: var(--accent-gold);
+  color: #1c2419;
+  border-color: var(--accent-gold);
+}
+
+.clarity-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.clarity-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.clarity-labels strong {
+  color: var(--text-main);
+}
+
+.clarity-track {
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.clarity-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #52b788, #ffd166, #ff595e);
+  transition: width 0.2s ease;
+}
+
+/* Center Battlefield Stage */
+.board-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 10px;
+  position: relative;
+  gap: 6px;
+}
+
+.hint-banner {
+  width: 100%;
+  text-align: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #e9f5db;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  padding: 5px 8px;
+  min-height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.canvas-wrap {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#game-canvas {
+  border-radius: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+  touch-action: manipulation;
+  cursor: pointer;
+  display: block;
+}
+
+/* Unit Inspector Overlay Bar */
+.unit-inspector {
+  position: absolute;
+  bottom: 10px;
+  left: 12px;
+  right: 12px;
+  background: rgba(20, 38, 28, 0.96);
+  border: 2px solid var(--accent-gold);
+  border-radius: 12px;
+  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+}
+
+.inspector-info {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.84rem;
+}
+
+.inspector-info span {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.inspector-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.action-chip {
+  border: none;
+  border-radius: 8px;
+  padding: 6px 9px;
+  font-weight: 800;
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+
+.chip-move {
+  background: #b7f07a;
+  color: #163020;
+}
+
+.chip-move.active {
+  background: var(--accent-gold);
+  box-shadow: 0 0 0 2px #fff;
+}
+
+.chip-sell {
+  background: #ff6b6b;
+  color: #fff;
+}
+
+.chip-close {
+  background: rgba(255, 255, 255, 0.16);
+  color: var(--text-main);
+}
+
+/* Bottom Dock */
+.bottom-dock {
+  padding: 8px 10px 12px;
+  background: var(--bg-panel);
+  border-top: 1px solid var(--border-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cryptid-tray {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+
+.cryptid-card {
+  background: var(--bg-card);
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  padding: 7px 6px;
+  color: var(--text-main);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  cursor: pointer;
+  transition: transform 0.1s ease, border-color 0.15s ease;
+}
+
+.cryptid-card:active {
+  transform: scale(0.96);
+}
+
+.cryptid-card.selected {
+  border-color: var(--accent-gold);
+  background: #335b44;
+  box-shadow: 0 0 0 2px rgba(255, 209, 102, 0.28);
+}
+
+.cryptid-card.unaffordable {
+  opacity: 0.52;
+}
+
+.card-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.7);
+}
+
+.card-name {
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.card-badge {
+  font-size: 0.66rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.28);
+  color: var(--text-muted);
+}
+
+.card-cost {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--accent-gold);
+}
+
+.controls-row {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 8px;
+}
+
+.btn {
+  border: none;
+  border-radius: 12px;
+  padding: 11px 12px;
+  font-weight: 900;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: transform 0.1s ease, opacity 0.15s ease;
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: linear-gradient(180deg, #ffd166 0%, #f4a261 100%);
+  color: #1f1910;
+}
+
+.btn-fog {
+  background: linear-gradient(180deg, #95d5b2 0%, #52b788 100%);
+  color: #11291b;
+}
+
+.btn-full {
+  width: 100%;
+}
+
+/* Polaroid Modal */
+.modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(8, 16, 11, 0.82);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  z-index: 20;
+}
+
+.polaroid-card {
+  width: 100%;
+  max-width: 320px;
+  background: var(--bg-panel);
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  border-radius: 18px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.6);
+}
+
+.polaroid-frame {
+  background: #faf6eb;
+  padding: 10px 10px 14px;
+  border-radius: 4px;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.4);
+  transform: rotate(-1.5deg);
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+#polaroid-canvas {
+  width: 100%;
+  height: auto;
+  border-radius: 2px;
+  background: #1b3a29;
+}
+
+.polaroid-headline {
+  margin: 0;
+  color: #222620;
+  font-family: 'Comic Sans MS', 'Marker Felt', 'Trebuchet MS', sans-serif;
+  font-weight: 800;
+  font-size: 0.92rem;
+  text-align: center;
+}
+
+.polaroid-meta {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.polaroid-stars {
+  font-size: 1.4rem;
+  letter-spacing: 3px;
+}
+
+.polaroid-rating {
+  font-weight: 900;
+  font-size: 1.05rem;
+  color: var(--accent-gold);
+}
+
+.polaroid-sub {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.hidden {
+  display: none !important;
+}

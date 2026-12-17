@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <meta name="theme-color" content="#1f3a2b" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <title>Keep It Blurry</title>
+  </head>
+  <body>
+    <div id="app" class="phone-shell">
+      <header class="top-hud">
+        <div class="hud-row">
+          <div class="brand-pill">
+            <span class="brand-title">Keep It Blurry</span>
+            <span id="wave-label" class="wave-badge">Wave 1 / 5</span>
+          </div>
+          <div class="hud-right">
+            <div class="pinecone-pill" title="Pinecones">
+              <span aria-hidden="true">🌲</span>
+              <span id="pinecone-count">125</span>
+            </div>
+            <button id="speed-btn" class="icon-btn" type="button" title="Toggle Game Speed">
+              1x
+            </button>
+          </div>
+        </div>
+
+        <div class="clarity-wrap">
+          <div class="clarity-labels">
+            <span>Photo Clarity (Keep it low!)</span>
+            <strong id="clarity-text">0% — 144p Safe</strong>
+          </div>
+          <div class="clarity-track">
+            <div id="clarity-fill" class="clarity-fill" style="width: 0%"></div>
+          </div>
+        </div>
+      </header>
+
+      <main class="board-stage">
+        <div id="hint-banner" class="hint-banner">
+          Pick a cryptid below, then tap a glowing tile!
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="game-canvas"></canvas>
+        </div>
+
+        <div id="unit-inspector" class="unit-inspector hidden">
+          <div class="inspector-info">
+            <strong id="inspector-name">Bigfoot</strong>
+            <span id="inspector-role">Infantry</span>
+          </div>
+          <div class="inspector-actions">
+            <button id="reposition-btn" class="action-chip chip-move hidden" type="button">
+              Move Zone
+            </button>
+            <button id="sell-btn" class="action-chip chip-sell" type="button">
+              Sell +50
+            </button>
+            <button id="close-inspector-btn" class="action-chip chip-close" type="button">
+              Done
+            </button>
+          </div>
+        </div>
+      </main>
+
+      <footer class="bottom-dock">
+        <div id="cryptid-tray" class="cryptid-tray"></div>
+
+        <div class="controls-row">
+          <button id="fog-btn" class="btn btn-fog" type="button" disabled>
+            🌫️ Fog Cloud
+          </button>
+          <button id="wave-btn" class="btn btn-primary" type="button">
+            ▶ Start Wave 1
+          </button>
+        </div>
+      </footer>
+
+      <div id="polaroid-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+        <div class="polaroid-card">
+          <div class="polaroid-frame">
+            <canvas id="polaroid-canvas" width="240" height="175"></canvas>
+            <p id="polaroid-headline" class="polaroid-headline">"Just a Weird Tree Stump?"</p>
+          </div>
+
+          <div class="polaroid-meta">
+            <div id="polaroid-stars" class="polaroid-stars">⭐⭐⭐</div>
+            <div id="polaroid-rating" class="polaroid-rating">Potato Quality (144p!)</div>
+            <div id="polaroid-sub" class="polaroid-sub">
+              Wave Clarity: 0% • Bonus +30 🌲
+            </div>
+          </div>
+
+          <button id="polaroid-continue-btn" class="btn btn-primary btn-full" type="button">
+            Next Wave →
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
