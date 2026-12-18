@@ -14,8 +14,9 @@ concurrency:
   cancel-in-progress: true
 
 env:
+  # renovate: datasource=github-releases depName=godotengine/godot versioning=regex:^(?<major>\d+)\.(?<minor>\d+)(\.(?<patch>\d+))?-(?<compatibility>stable)$
   GODOT_VERSION: "4.8-stable"
-  GODOT_RELEASE_URL: https://github.com/godotengine/godot-builds/releases/download/4.8-stable
+  GODOT_RELEASE_URL: https://github.com/godotengine/godot-builds/releases/download
 
 jobs:
   godot-tests:
@@ -28,8 +29,8 @@ jobs:
         run: |
           mkdir -p "$HOME/godot" "$HOME/.local/bin"
           cd "$HOME/godot"
-          curl -sSfLO "$GODOT_RELEASE_URL/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
-          curl -sSfLO "$GODOT_RELEASE_URL/SHA512-SUMS.txt"
+          curl -sSfLO "$GODOT_RELEASE_URL/$GODOT_VERSION/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          curl -sSfLO "$GODOT_RELEASE_URL/$GODOT_VERSION/SHA512-SUMS.txt"
           sha512sum -c --ignore-missing SHA512-SUMS.txt
           unzip -q "Godot_v${GODOT_VERSION}_linux.x86_64.zip"
           ln -s "$HOME/godot/Godot_v${GODOT_VERSION}_linux.x86_64" "$HOME/.local/bin/godot"
@@ -47,8 +48,8 @@ jobs:
         run: |
           mkdir -p "$HOME/godot" "$HOME/.local/bin"
           cd "$HOME/godot"
-          curl -sSfLO "$GODOT_RELEASE_URL/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
-          curl -sSfLO "$GODOT_RELEASE_URL/SHA512-SUMS.txt"
+          curl -sSfLO "$GODOT_RELEASE_URL/$GODOT_VERSION/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          curl -sSfLO "$GODOT_RELEASE_URL/$GODOT_VERSION/SHA512-SUMS.txt"
           sha512sum -c --ignore-missing SHA512-SUMS.txt
           unzip -q "Godot_v${GODOT_VERSION}_linux.x86_64.zip"
           ln -s "$HOME/godot/Godot_v${GODOT_VERSION}_linux.x86_64" "$HOME/.local/bin/godot"
@@ -63,7 +64,7 @@ jobs:
         if: steps.templates.outputs.cache-hit != 'true'
         run: |
           cd "$HOME/godot"
-          curl -sSfLO "$GODOT_RELEASE_URL/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          curl -sSfLO "$GODOT_RELEASE_URL/$GODOT_VERSION/Godot_v${GODOT_VERSION}_export_templates.tpz"
           sha512sum -c --ignore-missing SHA512-SUMS.txt
           dest="$HOME/.local/share/godot/export_templates/${GODOT_VERSION/-/.}"
           mkdir -p "$dest"
