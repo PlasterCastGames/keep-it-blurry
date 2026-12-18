@@ -113,7 +113,7 @@ func test_only_mothman_blinds() -> void:
 		h.heading = PI / 2.0
 		s.step(0.05)
 		if id == "mothman":
-			check_eq(h.recharge, 1.5, "mothman blinds")
+			check_eq(h.recharge, Sim.BLIND_TIME, "mothman blinds")
 		else:
 			check_eq(h.recharge, 0.0, "bigfoot does not")
 

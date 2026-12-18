@@ -8,7 +8,7 @@ const FOG_DURATION := 4.5
 const FOG_CLARITY := 6.0
 const FOG_SLOW := 0.65
 const REPOSITION_COOLDOWN := 2.5
-const BLIND_TIME := 1.5
+const BLIND_TIME := 1.0
 
 var data: Dictionary
 var grid: Grid
