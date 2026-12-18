@@ -1,0 +1,93 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Read-only: these checks never change the repository.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: "4.8-stable"
+  GODOT_RELEASE_URL: https://github.com/godotengine/godot-builds/releases/download/4.8-stable
+
+jobs:
+  godot-tests:
+    name: Godot tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Godot
+        run: |
+          mkdir -p "$HOME/godot" "$HOME/.local/bin"
+          cd "$HOME/godot"
+          curl -sSfLO "$GODOT_RELEASE_URL/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          curl -sSfLO "$GODOT_RELEASE_URL/SHA512-SUMS.txt"
+          sha512sum -c --ignore-missing SHA512-SUMS.txt
+          unzip -q "Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          ln -s "$HOME/godot/Godot_v${GODOT_VERSION}_linux.x86_64" "$HOME/.local/bin/godot"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Run the game tests
+        run: game/tests/run.sh
+
+  web-export:
+    name: Web export
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Godot
+        run: |
+          mkdir -p "$HOME/godot" "$HOME/.local/bin"
+          cd "$HOME/godot"
+          curl -sSfLO "$GODOT_RELEASE_URL/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          curl -sSfLO "$GODOT_RELEASE_URL/SHA512-SUMS.txt"
+          sha512sum -c --ignore-missing SHA512-SUMS.txt
+          unzip -q "Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          ln -s "$HOME/godot/Godot_v${GODOT_VERSION}_linux.x86_64" "$HOME/.local/bin/godot"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Cache export templates
+        id: templates
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.local/share/godot/export_templates
+          key: godot-web-templates-${{ env.GODOT_VERSION }}
+      - name: Install web export templates
+        if: steps.templates.outputs.cache-hit != 'true'
+        run: |
+          cd "$HOME/godot"
+          curl -sSfLO "$GODOT_RELEASE_URL/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          sha512sum -c --ignore-missing SHA512-SUMS.txt
+          dest="$HOME/.local/share/godot/export_templates/${GODOT_VERSION/-/.}"
+          mkdir -p "$dest"
+          unzip -oqj "Godot_v${GODOT_VERSION}_export_templates.tpz" 'templates/web_*' 'templates/version.txt' -d "$dest"
+      - name: Export the web build
+        run: |
+          mkdir -p build/web
+          touch build/.gdignore
+          godot --headless --path . --import
+          godot --headless --path . --export-debug "Web" build/web/index.html 2>&1 | tee export.log
+          test -s build/web/index.pck
+          ! grep -E '^(ERROR|SCRIPT ERROR)' export.log
+
+  typescript-prototype:
+    name: TypeScript prototype
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run test
+      - run: npm run build

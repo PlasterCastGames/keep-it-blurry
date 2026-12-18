@@ -3,6 +3,7 @@ import cryptidsJson from '../assets/data/cryptids.json';
 import enemiesJson from '../assets/data/enemies.json';
 import headlinesJson from '../assets/data/headlines.json';
 import mapJson from '../assets/data/map-whispering-pines.json';
+import { sfx } from './audio/sfx';
 import { canPlaceCryptid, getCell } from './core/grid';
 import {
   acknowledgePolaroid,
@@ -23,7 +24,8 @@ import type {
   MapDef,
 } from './core/types';
 import { renderGameCanvas } from './render/canvasRenderer';
-import { renderPolaroidSnapshot } from './render/polaroidRenderer';
+import { drawCryptidPortrait } from './render/cryptidArt';
+import { preloadPolaroidArt, renderPolaroidSnapshot } from './render/polaroidRenderer';
 
 const mapDef = mapJson as MapDef;
 const cryptidDefs = cryptidsJson as CryptidDef[];
@@ -38,6 +40,7 @@ let speedMultiplier = 1;
 let customHint: string | null = null;
 let hintTimer = 0;
 let polaroidShownForWave: number | null = null;
+let shakeAmount = 0;
 
 // DOM elements
 const canvas = document.getElementById('game-canvas') as HTMLCanvasElement;
@@ -52,6 +55,7 @@ const cryptidTrayEl = document.getElementById('cryptid-tray') as HTMLElement;
 const fogBtn = document.getElementById('fog-btn') as HTMLButtonElement;
 const waveBtn = document.getElementById('wave-btn') as HTMLButtonElement;
 const speedBtn = document.getElementById('speed-btn') as HTMLButtonElement;
+const muteBtn = document.getElementById('mute-btn') as HTMLButtonElement;
 
 const inspectorEl = document.getElementById('unit-inspector') as HTMLElement;
 const inspectorNameEl = document.getElementById('inspector-name') as HTMLElement;
@@ -98,13 +102,29 @@ function buildCryptidTray(): void {
     btn.type = 'button';
     btn.className = 'cryptid-card';
     btn.dataset.defId = def.id;
-    btn.innerHTML = `
-      <span class="card-dot" style="background:${def.color}; border-color:${def.accent}"></span>
-      <span class="card-name">${def.name}</span>
-      <span class="card-badge">${def.badge}</span>
-      <span class="card-cost">🌲 ${def.cost}</span>
-    `;
+
+    const portrait = document.createElement('canvas');
+    portrait.className = 'card-portrait';
+    portrait.width = 92;
+    portrait.height = 92;
+    drawCryptidPortrait(portrait, def.id);
+
+    const nameEl = document.createElement('span');
+    nameEl.className = 'card-name';
+    nameEl.textContent = def.name;
+
+    const badgeEl = document.createElement('span');
+    badgeEl.className = 'card-badge';
+    badgeEl.textContent = def.badge;
+
+    const costEl = document.createElement('span');
+    costEl.className = 'card-cost';
+    costEl.textContent = `🌲 ${def.cost}`;
+
+    btn.append(portrait, nameEl, badgeEl, costEl);
     btn.addEventListener('click', () => {
+      sfx.unlock();
+      sfx.playUiPop();
       if (placingDefId === def.id) {
         placingDefId = null;
       } else {
@@ -256,6 +276,7 @@ function openPolaroidModal(): void {
   if (!summary) return;
 
   renderPolaroidSnapshot(polaroidCanvas, summary);
+  sfx.playPolaroidEject(summary.stars);
   polaroidHeadlineEl.textContent = `"${summary.headline}"`;
   polaroidStarsEl.textContent =
     summary.stars > 0 ? '⭐'.repeat(summary.stars) : '📸💥';
@@ -285,6 +306,7 @@ function resetGame(): void {
 }
 
 function handleCanvasTap(clientX: number, clientY: number): void {
+  sfx.unlock();
   const rect = canvas.getBoundingClientRect();
   const relX = clientX - rect.left;
   const relY = clientY - rect.top;
@@ -296,9 +318,11 @@ function handleCanvasTap(clientX: number, clientY: number): void {
   if (repositioningUnitUid) {
     const moved = repositionCavalry(state, repositioningUnitUid, col, row);
     if (moved) {
+      sfx.playPlaceCryptid();
       flashHint('Chupacabra moved to its new hunting zone!', 2.0);
       repositioningUnitUid = null;
     } else {
+      sfx.playErrorBonk();
       const cell = getCell(state.grid, col, row);
       if (cell?.kind === 'obstacle') {
         flashHint('Obstacles block Cavalry! Pick an open glowing tile.', 2.2);
@@ -318,6 +342,7 @@ function handleCanvasTap(clientX: number, clientY: number): void {
   });
 
   if (tappedUnit) {
+    sfx.playUiPop();
     selectedUnitUid = tappedUnit.uid;
     placingDefId = null;
     repositioningUnitUid = null;
@@ -329,12 +354,14 @@ function handleCanvasTap(clientX: number, clientY: number): void {
   if (placingDefId) {
     const def = state.cryptidDefs[placingDefId];
     if (state.pinecones < def.cost) {
+      sfx.playErrorBonk();
       flashHint(`Need ${def.cost} Pinecones for ${def.name}!`, 2.0);
       syncHud();
       return;
     }
 
     if (!canPlaceCryptid(state.grid, state.cryptids, def, col, row)) {
+      sfx.playErrorBonk();
       const cell = getCell(state.grid, col, row);
       if (cell?.kind === 'obstacle') {
         flashHint('A boulder or pine tree is blocking that tile!', 2.2);
@@ -349,6 +376,7 @@ function handleCanvasTap(clientX: number, clientY: number): void {
 
     const placed = placeCryptid(state, placingDefId, col, row);
     if (placed) {
+      sfx.playPlaceCryptid();
       flashHint(`${def.name} is ready to keep it blurry!`, 1.8);
       if (state.pinecones < def.cost) {
         placingDefId = null;
@@ -369,6 +397,7 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 
 fogBtn.addEventListener('click', () => {
+  sfx.unlock();
   if (triggerFogCloud(state)) {
     flashHint('FOG CLOUD! Cameras blinded & Clarity dropped!', 2.2);
     syncHud();
@@ -376,12 +405,15 @@ fogBtn.addEventListener('click', () => {
 });
 
 waveBtn.addEventListener('click', () => {
+  sfx.unlock();
   if (state.phase === 'victory' || state.phase === 'game_over') {
+    sfx.playUiPop();
     resetGame();
     return;
   }
   if (state.phase === 'prep') {
     if (state.cryptids.length === 0) {
+      sfx.playErrorBonk();
       flashHint('Place at least one cryptid before starting the wave!', 2.4);
       syncHud();
       return;
@@ -390,6 +422,7 @@ waveBtn.addEventListener('click', () => {
     selectedUnitUid = null;
     repositioningUnitUid = null;
     startNextWave(state);
+    sfx.playWaveStart();
     const waveDef = state.map.waves[state.waveIndex];
     flashHint(`Wave ${waveDef.waveNumber}: ${waveDef.title}!`, 2.4);
     syncHud();
@@ -397,12 +430,38 @@ waveBtn.addEventListener('click', () => {
 });
 
 speedBtn.addEventListener('click', () => {
+  sfx.unlock();
+  sfx.playUiPop();
   speedMultiplier = speedMultiplier === 1 ? 2 : 1;
   speedBtn.textContent = `${speedMultiplier}x`;
   speedBtn.classList.toggle('active', speedMultiplier === 2);
 });
 
+function syncMuteButton(): void {
+  const muted = sfx.isMuted();
+  muteBtn.textContent = muted ? '🔇' : '🔊';
+  muteBtn.setAttribute('aria-label', muted ? 'Unmute Sound Effects' : 'Mute Sound Effects');
+}
+
+muteBtn.addEventListener('click', () => {
+  const muted = sfx.toggleMute();
+  syncMuteButton();
+  flashHint(muted ? 'Sound OFF 🔇' : 'Sound ON! 🔊', 1.5);
+  syncHud();
+});
+
+// Ensure first interaction anywhere on mobile/desktop unlocks Web Audio cleanly
+const unlockAudioOnce = () => {
+  sfx.unlock();
+};
+window.addEventListener('pointerdown', unlockAudioOnce, { capture: true, passive: true });
+window.addEventListener('touchstart', unlockAudioOnce, { capture: true, passive: true });
+window.addEventListener('click', unlockAudioOnce, { capture: true });
+window.addEventListener('keydown', unlockAudioOnce, { capture: true });
+
 repositionBtn.addEventListener('click', () => {
+  sfx.unlock();
+  sfx.playUiPop();
   if (!selectedUnitUid) return;
   repositioningUnitUid =
     repositioningUnitUid === selectedUnitUid ? null : selectedUnitUid;
@@ -410,8 +469,10 @@ repositionBtn.addEventListener('click', () => {
 });
 
 sellBtn.addEventListener('click', () => {
+  sfx.unlock();
   if (!selectedUnitUid) return;
   const refund = sellCryptid(state, selectedUnitUid);
+  sfx.playSell();
   selectedUnitUid = null;
   repositioningUnitUid = null;
   flashHint(`Refunded +${refund} Pinecones!`, 1.8);
@@ -419,12 +480,15 @@ sellBtn.addEventListener('click', () => {
 });
 
 closeInspectorBtn.addEventListener('click', () => {
+  sfx.playUiPop();
   selectedUnitUid = null;
   repositioningUnitUid = null;
   syncHud();
 });
 
 polaroidContinueBtn.addEventListener('click', () => {
+  sfx.unlock();
+  sfx.playUiPop();
   polaroidModal.classList.add('hidden');
   if (state.phase === 'game_over') {
     resetGame();
@@ -444,10 +508,44 @@ polaroidContinueBtn.addEventListener('click', () => {
   syncHud();
 });
 
+function flushSoundEvents(): void {
+  while (state.soundEvents.length > 0) {
+    const ev = state.soundEvents.shift()!;
+    switch (ev) {
+      case 'boulder':
+        sfx.playBoulderThump();
+        shakeAmount = Math.max(shakeAmount, 0.45);
+        break;
+      case 'beam':
+        sfx.playMothmanZap();
+        break;
+      case 'claw':
+        sfx.playChupacabraSnap();
+        break;
+      case 'enemy_defeated':
+        sfx.playEnemyDefeated();
+        break;
+      case 'camera_snap':
+        sfx.playCameraSnap();
+        shakeAmount = Math.max(shakeAmount, 1.0);
+        break;
+      case 'blinded':
+        sfx.playLensBlinded();
+        break;
+      case 'fog_cloud':
+        sfx.playFogCloud();
+        shakeAmount = Math.max(shakeAmount, 0.75);
+        break;
+    }
+  }
+}
+
 window.addEventListener('resize', resizeCanvas);
 
 // Initialize
+preloadPolaroidArt();
 buildCryptidTray();
+syncMuteButton();
 resizeCanvas();
 syncHud();
 
@@ -466,8 +564,13 @@ function gameLoop(now: number): void {
     }
   }
 
+  if (shakeAmount > 0) {
+    shakeAmount = Math.max(0, shakeAmount - rawDt * 4.5);
+  }
+
   const simDt = rawDt * speedMultiplier;
   stepSimulation(state, simDt);
+  flushSoundEvents();
 
   const cssWidth = parseFloat(canvas.style.width) || 350;
   const cssHeight = parseFloat(canvas.style.height) || 500;
@@ -476,6 +579,7 @@ function gameLoop(now: number): void {
     selectedUnitUid,
     repositioningUnitUid,
     timeSeconds: totalTime,
+    shakeAmount,
   });
 
   syncHud();

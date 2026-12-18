@@ -9,12 +9,20 @@ import type {
   GridCoord,
   PlacedCryptid,
 } from '../core/types';
+import {
+  drawBigfootSprite,
+  drawChupacabraSprite,
+  drawMothmanSprite,
+} from './cryptidArt';
+
+const INK = '#1c1815';
 
 export interface RenderSelectionState {
   placingDefId: string | null;
   selectedUnitUid: string | null;
   repositioningUnitUid: string | null;
   timeSeconds: number;
+  shakeAmount: number;
 }
 
 export function renderGameCanvas(
@@ -29,76 +37,88 @@ export function renderGameCanvas(
   const tileH = height / grid.rows;
   const tileSize = Math.min(tileW, tileH);
 
+  ctx.save();
   ctx.clearRect(0, 0, width, height);
 
-  // 1. Draw base tiles (grass, winding path, entrance, exit, obstacles)
+  // Punchy cartoon micro-shake on impacts / camera flashes
+  if (ui.shakeAmount > 0.05) {
+    const sx = (Math.sin(ui.timeSeconds * 73) * ui.shakeAmount) * 4;
+    const sy = (Math.cos(ui.timeSeconds * 61) * ui.shakeAmount) * 4;
+    ctx.translate(sx, sy);
+  }
+
+  // 1. Lush sunlit meadow backdrop
+  const meadowGrad = ctx.createLinearGradient(0, 0, 0, height);
+  meadowGrad.addColorStop(0, '#5ea95c');
+  meadowGrad.addColorStop(0.5, '#4b9550');
+  meadowGrad.addColorStop(1, '#3b7c46');
+  ctx.fillStyle = meadowGrad;
+  ctx.fillRect(0, 0, width, height);
+
+  // Soft tile grid variation + cute woodland ground details (flowers, clover, mushrooms)
   for (let row = 0; row < grid.rows; row++) {
     for (let col = 0; col < grid.cols; col++) {
       const cell = grid.cells[row][col];
       const x = col * tileW;
       const y = row * tileH;
 
-      // Base lush forest checker grass
-      const isAlt = (col + row) % 2 === 0;
-      ctx.fillStyle = isAlt ? '#4e8a57' : '#467f4f';
-      ctx.fillRect(x, y, tileW + 0.5, tileH + 0.5);
-
-      // Subtle grass tuft detail
-      if (cell.kind === 'grass' && (col * 7 + row * 13) % 5 === 0) {
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
-        ctx.beginPath();
-        ctx.arc(x + tileW * 0.3, y + tileH * 0.72, tileSize * 0.07, 0, Math.PI * 2);
-        ctx.arc(x + tileW * 0.42, y + tileH * 0.68, tileSize * 0.06, 0, Math.PI * 2);
-        ctx.fill();
+      if ((col + row) % 2 === 0) {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.055)';
+        ctx.fillRect(x, y, tileW, tileH);
       }
 
-      if (cell.kind === 'path' || cell.kind === 'entrance' || cell.kind === 'exit') {
-        ctx.fillStyle = '#c8a97e';
-        ctx.fillRect(x + 1, y + 1, tileW - 2, tileH - 2);
-        // Inner warm dirt path texture
-        ctx.fillStyle = '#d7ba91';
-        ctx.fillRect(x + 4, y + 4, tileW - 8, tileH - 8);
-      }
-
-      // Subtle grid lines so placement tiles read cleanly
-      ctx.strokeStyle = 'rgba(20, 42, 26, 0.16)';
+      // Subtle rounded tile inset for crisp tactical grid readability
+      ctx.strokeStyle = 'rgba(21, 51, 29, 0.14)';
       ctx.lineWidth = 1;
       ctx.strokeRect(x + 0.5, y + 0.5, tileW - 1, tileH - 1);
 
+      if (cell.kind === 'grass') {
+        drawWoodlandDecor(ctx, col, row, x, y, tileW, tileH, ui.timeSeconds);
+      }
+    }
+  }
+
+  // 2. Smooth continuous winding forest dirt trail!
+  drawWindingTrail(ctx, state, tileW, tileH, tileSize, ui.timeSeconds);
+
+  // 3. Entrance signpost, Sanctuary Den, and Cel-Shaded Obstacles
+  for (let row = 0; row < grid.rows; row++) {
+    for (let col = 0; col < grid.cols; col++) {
+      const cell = grid.cells[row][col];
+      const x = col * tileW;
+      const y = row * tileH;
       if (cell.kind === 'entrance') {
         drawEntranceSign(ctx, x, y, tileW, tileH);
       } else if (cell.kind === 'exit') {
-        drawSanctuaryDen(ctx, x, y, tileW, tileH);
+        drawSanctuaryDen(ctx, x, y, tileW, tileH, ui.timeSeconds);
       } else if (cell.kind === 'obstacle') {
         if (cell.obstacleKind === 'boulder') {
           drawBoulder(ctx, x, y, tileW, tileH);
         } else {
-          drawPineObstacle(ctx, x, y, tileW, tileH);
+          drawPineObstacle(ctx, x, y, tileW, tileH, col + row * 3, ui.timeSeconds);
         }
       }
     }
   }
 
-  // Draw gentle trail direction chevrons between path waypoints
-  drawPathChevrons(ctx, state, tileW, tileH);
-
-  // 2. Draw placement / reposition / range highlights
+  // 4. Placement / Reposition / Range highlights
   if (ui.placingDefId) {
     const def = state.cryptidDefs[ui.placingDefId];
     if (def) {
       const validTiles = getValidPlacementTiles(grid, state.cryptids, def);
+      const pulse = 0.25 + Math.sin(ui.timeSeconds * 5) * 0.08;
       const fillColor =
         def.archetype === 'infantry'
-          ? 'rgba(255, 209, 102, 0.34)'
+          ? `rgba(255, 214, 102, ${pulse + 0.1})`
           : def.archetype === 'ranged'
-            ? 'rgba(116, 198, 255, 0.32)'
-            : 'rgba(130, 247, 173, 0.32)';
+            ? `rgba(116, 208, 255, ${pulse + 0.08})`
+            : `rgba(138, 245, 168, ${pulse + 0.08})`;
       const strokeColor =
         def.archetype === 'infantry'
           ? '#ffd166'
           : def.archetype === 'ranged'
-            ? '#74c6ff'
-            : '#82f7ad';
+            ? '#74d0ff'
+            : '#8af5a8';
 
       for (const tile of validTiles) {
         drawTileHighlight(ctx, tile, tileW, tileH, fillColor, strokeColor, true);
@@ -111,7 +131,6 @@ export function renderGameCanvas(
     if (unit) {
       const def = state.cryptidDefs[unit.defId];
       if (def) {
-        // Show Cavalry roam territory (visibly stops around obstacles!)
         if (def.archetype === 'cavalry') {
           const roamTiles = getReachableTiles(grid, unit.anchor, def.roamRadius);
           for (const tile of roamTiles) {
@@ -120,8 +139,8 @@ export function renderGameCanvas(
               tile,
               tileW,
               tileH,
-              'rgba(183, 240, 122, 0.2)',
-              'rgba(183, 240, 122, 0.55)',
+              'rgba(183, 240, 122, 0.22)',
+              'rgba(183, 240, 122, 0.65)',
               false,
             );
           }
@@ -134,7 +153,7 @@ export function renderGameCanvas(
                 tile,
                 tileW,
                 tileH,
-                'rgba(255, 230, 109, 0.36)',
+                'rgba(255, 230, 109, 0.42)',
                 '#ffe66d',
                 true,
               );
@@ -142,12 +161,12 @@ export function renderGameCanvas(
           }
         }
 
-        // Attack range ring
+        // Crisp attack range ring
         ctx.save();
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
-        ctx.lineWidth = 2;
-        ctx.setLineDash([6, 5]);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.82)';
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.09)';
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([7, 5]);
         ctx.beginPath();
         ctx.arc(unit.x * tileW, unit.y * tileH, def.range * tileSize, 0, Math.PI * 2);
         ctx.fill();
@@ -157,33 +176,51 @@ export function renderGameCanvas(
     }
   }
 
-  // 3. Draw Cavalry home camp flags (subtle marker so player knows anchor tile)
+  // 5. Cavalry camp markers
   for (const unit of state.cryptids) {
     if (unit.archetype === 'cavalry') {
       const ax = (unit.anchor.col + 0.5) * tileW;
       const ay = (unit.anchor.row + 0.5) * tileH;
       ctx.save();
-      ctx.strokeStyle = 'rgba(183, 240, 122, 0.65)';
+      ctx.strokeStyle = 'rgba(183, 240, 122, 0.72)';
+      ctx.fillStyle = 'rgba(183, 240, 122, 0.14)';
       ctx.lineWidth = 2;
-      ctx.setLineDash([3, 3]);
+      ctx.setLineDash([4, 3]);
       ctx.beginPath();
-      ctx.arc(ax, ay, tileSize * 0.24, 0, Math.PI * 2);
+      ctx.arc(ax, ay, tileSize * 0.28, 0, Math.PI * 2);
+      ctx.fill();
       ctx.stroke();
       ctx.restore();
     }
   }
 
-  // 4. Draw Cryptids
-  for (const unit of state.cryptids) {
-    drawCryptid(ctx, unit, tileW, tileH, tileSize, ui.timeSeconds, ui.selectedUnitUid === unit.uid);
+  // 6. Depth-sorted entities (cryptids + enemies sorted by Y so lower units overlap cleanly!)
+  type DrawItem =
+    | { kind: 'cryptid'; y: number; unit: PlacedCryptid }
+    | { kind: 'enemy'; y: number; enemy: ActiveEnemy };
+  const entities: DrawItem[] = [
+    ...state.cryptids.map((unit) => ({ kind: 'cryptid' as const, y: unit.y, unit })),
+    ...state.enemies.map((enemy) => ({ kind: 'enemy' as const, y: enemy.y, enemy })),
+  ];
+  entities.sort((a, b) => a.y - b.y);
+
+  for (const item of entities) {
+    if (item.kind === 'cryptid') {
+      drawPlacedCryptid(
+        ctx,
+        item.unit,
+        tileW,
+        tileH,
+        tileSize,
+        ui.timeSeconds,
+        ui.selectedUnitUid === item.unit.uid,
+      );
+    } else {
+      drawEnemy(ctx, state, item.enemy, tileW, tileH, tileSize, ui.timeSeconds);
+    }
   }
 
-  // 5. Draw Enemies (Humans)
-  for (const enemy of state.enemies) {
-    drawEnemy(ctx, state, enemy, tileW, tileH, tileSize, ui.timeSeconds);
-  }
-
-  // 6. Draw Camera Focus Brackets over targeted cryptids!
+  // 7. Dramatic Camera Focus Viewfinder Brackets!
   for (const enemy of state.enemies) {
     if (!enemy.focusing || !enemy.focusTargetUid) continue;
     const def = state.enemyDefs[enemy.defId];
@@ -199,93 +236,276 @@ export function renderGameCanvas(
       target.y * tileH,
       tileSize,
       progress,
+      ui.timeSeconds,
     );
   }
 
-  // 7. Draw Projectiles
+  // 8. Projectiles (glowing twin eye-beams, spinning mossy boulders, neon claw slashes!)
   for (const proj of state.projectiles) {
     const px = proj.x * tileW;
     const py = proj.y * tileH;
     ctx.save();
     if (proj.kind === 'beam') {
-      ctx.strokeStyle = '#ff5964';
-      ctx.lineWidth = 4;
-      ctx.shadowColor = '#ff5964';
-      ctx.shadowBlur = 10;
+      const fx = proj.fromX * tileW;
+      const fy = proj.fromY * tileH - tileSize * 0.08;
+      const tx = proj.toX * tileW;
+      const ty = proj.toY * tileH;
+      ctx.strokeStyle = '#ff2a55';
+      ctx.lineWidth = 6;
+      ctx.lineCap = 'round';
+      ctx.shadowColor = '#ff4d6d';
+      ctx.shadowBlur = 14;
       ctx.beginPath();
-      ctx.moveTo(proj.fromX * tileW, proj.fromY * tileH);
-      ctx.lineTo(proj.toX * tileW, proj.toY * tileH);
+      ctx.moveTo(fx, fy);
+      ctx.lineTo(tx, ty);
       ctx.stroke();
-      ctx.strokeStyle = '#fff3b0';
-      ctx.lineWidth = 1.5;
+
+      ctx.strokeStyle = '#fff5c0';
+      ctx.lineWidth = 2.2;
       ctx.stroke();
-    } else if (proj.kind === 'boulder') {
-      const arcLift = Math.sin(proj.progress * Math.PI) * tileSize * 0.45;
-      ctx.fillStyle = '#6c757d';
+
+      // Impact star sparkle
+      ctx.fillStyle = '#fff5c0';
       ctx.beginPath();
-      ctx.arc(px, py - arcLift, tileSize * 0.16, 0, Math.PI * 2);
+      ctx.arc(tx, ty, tileSize * 0.14 * (1 - proj.progress * 0.5), 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#8cb369';
+    } else if (proj.kind === 'boulder') {
+      const arcLift = Math.sin(proj.progress * Math.PI) * tileSize * 0.55;
+      // Ground shadow under flying boulder
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
       ctx.beginPath();
-      ctx.arc(px - 3, py - arcLift - 2, tileSize * 0.08, 0, Math.PI * 2);
+      ctx.ellipse(px, py + tileSize * 0.08, tileSize * 0.16, tileSize * 0.08, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.translate(px, py - arcLift);
+      ctx.rotate(proj.progress * Math.PI * 3);
+      ctx.fillStyle = '#7e888f';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, tileSize * 0.19, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#8ac926';
+      ctx.beginPath();
+      ctx.arc(-tileSize * 0.06, -tileSize * 0.06, tileSize * 0.08, 0, Math.PI * 2);
       ctx.fill();
     } else {
+      // Triple glowing Chupacabra claw slash!
+      const tx = proj.toX * tileW;
+      const ty = proj.toY * tileH;
       ctx.strokeStyle = '#b7f07a';
+      ctx.shadowColor = '#70e000';
+      ctx.shadowBlur = 8;
       ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(proj.toX * tileW, proj.toY * tileH, tileSize * 0.28, -0.8, 0.8);
-      ctx.stroke();
+      ctx.lineCap = 'round';
+      for (const offset of [-5, 0, 5]) {
+        ctx.beginPath();
+        ctx.arc(tx + offset, ty, tileSize * 0.3, -0.85, 0.85);
+        ctx.stroke();
+      }
     }
     ctx.restore();
   }
 
-  // 8. Draw Visual Effects (splash rings, camera flashes, floating text)
+  // 9. Juicy Visual Effects (pebble splash rings, shutter flashes, bold comic floating labels)
   for (const fx of state.effects) {
     const t = Math.min(1, fx.timer / fx.duration);
-    const alpha = 1 - t;
+    const alpha = 1 - t * t;
     const fxX = fx.x * tileW;
     const fxY = fx.y * tileH;
     ctx.save();
     ctx.globalAlpha = Math.max(0, alpha);
 
     if (fx.kind === 'splash') {
-      ctx.strokeStyle = fx.color;
-      ctx.lineWidth = 3;
+      const rad = (fx.radius ?? 1) * tileSize * (0.35 + 0.65 * t);
+      ctx.strokeStyle = '#d9ed92';
+      ctx.lineWidth = 4 * (1 - t) + 1;
       ctx.beginPath();
-      ctx.arc(fxX, fxY, (fx.radius ?? 1) * tileSize * (0.4 + 0.6 * t), 0, Math.PI * 2);
+      ctx.arc(fxX, fxY, rad, 0, Math.PI * 2);
       ctx.stroke();
+
+      // Little bouncing dust pebbles!
+      ctx.fillStyle = '#e9c46a';
+      for (let i = 0; i < 6; i++) {
+        const ang = (i / 6) * Math.PI * 2 + 0.3;
+        ctx.beginPath();
+        ctx.arc(fxX + Math.cos(ang) * rad * 0.85, fxY + Math.sin(ang) * rad * 0.85, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
     } else if (fx.kind === 'camera_snap') {
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+      const flashGrad = ctx.createRadialGradient(fxX, fxY, 2, fxX, fxY, tileSize * (0.5 + 1.1 * t));
+      flashGrad.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+      flashGrad.addColorStop(0.5, 'rgba(255, 235, 160, 0.5)');
+      flashGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = flashGrad;
       ctx.beginPath();
-      ctx.arc(fxX, fxY, tileSize * (0.3 + 0.9 * t), 0, Math.PI * 2);
+      ctx.arc(fxX, fxY, tileSize * (0.5 + 1.1 * t), 0, Math.PI * 2);
       ctx.fill();
       if (fx.text) {
-        drawFloatingLabel(ctx, fx.text, fxX, fxY - t * 28, fx.color);
+        drawFloatingLabel(ctx, fx.text, fxX, fxY - t * 30, fx.color);
       }
     } else if (fx.text) {
-      drawFloatingLabel(ctx, fx.text, fxX, fxY - t * 24, fx.color);
+      drawFloatingLabel(ctx, fx.text, fxX, fxY - t * 26, fx.color);
     }
 
     ctx.restore();
   }
 
-  // 9. Active Fog Cloud atmospheric mist
+  // 10. Ambient sunlit rays & drifting golden forest fireflies
+  drawAmbientForestLight(ctx, width, height, ui.timeSeconds);
+
+  // 11. Swirling Fog Cloud atmospheric mist
   if (state.fogActiveTimer > 0) {
     const intensity = Math.min(1, state.fogActiveTimer / 0.8);
     ctx.save();
-    ctx.fillStyle = `rgba(216, 243, 220, ${0.26 * intensity})`;
+    ctx.fillStyle = `rgba(220, 248, 232, ${0.28 * intensity})`;
     ctx.fillRect(0, 0, width, height);
 
-    for (let i = 0; i < 6; i++) {
-      const drift = ((ui.timeSeconds * 35 + i * 90) % (width + 120)) - 60;
-      const cy = ((i + 0.7) / 6) * height;
-      ctx.fillStyle = `rgba(235, 250, 240, ${0.22 * intensity})`;
+    for (let i = 0; i < 7; i++) {
+      const drift = ((ui.timeSeconds * 42 + i * 85) % (width + 150)) - 75;
+      const cy = ((i + 0.6) / 7) * height;
+      const puffGrad = ctx.createRadialGradient(drift, cy, 8, drift, cy, 78);
+      puffGrad.addColorStop(0, `rgba(245, 255, 250, ${0.42 * intensity})`);
+      puffGrad.addColorStop(1, 'rgba(245, 255, 250, 0)');
+      ctx.fillStyle = puffGrad;
       ctx.beginPath();
-      ctx.ellipse(drift, cy, 74, 30, 0, 0, Math.PI * 2);
+      ctx.ellipse(drift, cy, 82, 36, 0, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
   }
+
+  ctx.restore();
+}
+
+function drawWoodlandDecor(
+  ctx: CanvasRenderingContext2D,
+  col: number,
+  row: number,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  timeSeconds: number,
+): void {
+  const hash = (col * 31 + row * 17) % 11;
+  if (hash === 0 || hash === 5) {
+    // Tiny swaying sunlit wildflower
+    const sway = Math.sin(timeSeconds * 2.5 + col + row) * 1.5;
+    const fx = x + w * (hash === 0 ? 0.26 : 0.74);
+    const fy = y + h * (hash === 0 ? 0.72 : 0.28);
+    ctx.fillStyle = hash === 0 ? '#fff3b0' : '#ffd6e0';
+    for (let i = 0; i < 4; i++) {
+      const ang = (i * Math.PI) / 2;
+      ctx.beginPath();
+      ctx.arc(fx + sway + Math.cos(ang) * 2.6, fy + Math.sin(ang) * 2.6, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#ffb703';
+    ctx.beginPath();
+    ctx.arc(fx + sway, fy, 1.9, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (hash === 3) {
+    // Cute tiny red forest mushroom
+    const mx = x + w * 0.76;
+    const my = y + h * 0.76;
+    ctx.fillStyle = '#f5ebe0';
+    ctx.fillRect(mx - 2, my - 1, 4, 5);
+    ctx.fillStyle = '#e63946';
+    ctx.beginPath();
+    ctx.arc(mx, my - 1, 5, Math.PI, 0);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(mx - 1.5, my - 3.5, 1.1, 0, Math.PI * 2);
+    ctx.arc(mx + 2, my - 2.8, 0.9, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (hash === 7) {
+    // Subtle dark-green grass blades
+    ctx.strokeStyle = 'rgba(27, 67, 50, 0.35)';
+    ctx.lineWidth = 1.6;
+    ctx.lineCap = 'round';
+    const gx = x + w * 0.3;
+    const gy = y + h * 0.6;
+    ctx.beginPath();
+    ctx.moveTo(gx, gy);
+    ctx.lineTo(gx - 3, gy - 6);
+    ctx.moveTo(gx + 3, gy);
+    ctx.lineTo(gx + 5, gy - 5);
+    ctx.stroke();
+  }
+}
+
+function drawWindingTrail(
+  ctx: CanvasRenderingContext2D,
+  state: GameState,
+  tileW: number,
+  tileH: number,
+  tileSize: number,
+  timeSeconds: number,
+): void {
+  const path = state.grid.path;
+  if (path.length < 2) return;
+
+  const tracePath = () => {
+    ctx.beginPath();
+    ctx.moveTo((path[0].col + 0.5) * tileW, (path[0].row + 0.5) * tileH);
+    for (let i = 1; i < path.length; i++) {
+      ctx.lineTo((path[i].col + 0.5) * tileW, (path[i].row + 0.5) * tileH);
+    }
+  };
+
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+
+  // Soft grassy shadow edge
+  ctx.strokeStyle = 'rgba(24, 54, 30, 0.38)';
+  ctx.lineWidth = tileSize * 0.96;
+  tracePath();
+  ctx.stroke();
+
+  // Warm earthy rim border
+  ctx.strokeStyle = '#9c6e44';
+  ctx.lineWidth = tileSize * 0.86;
+  tracePath();
+  ctx.stroke();
+
+  // Sunlit sandy trail surface
+  ctx.strokeStyle = '#dfc092';
+  ctx.lineWidth = tileSize * 0.72;
+  tracePath();
+  ctx.stroke();
+
+  // Lighter worn middle track
+  ctx.strokeStyle = '#edd4ab';
+  ctx.lineWidth = tileSize * 0.42;
+  tracePath();
+  ctx.stroke();
+
+  // Animated subtle trail direction dashes (helps a 9yo instantly trace where tourists walk!)
+  ctx.strokeStyle = 'rgba(138, 92, 52, 0.34)';
+  ctx.lineWidth = 2.4;
+  ctx.setLineDash([6, 14]);
+  ctx.lineDashOffset = -timeSeconds * 14;
+  tracePath();
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Cute pebbles scattered along the path
+  ctx.fillStyle = 'rgba(130, 92, 56, 0.28)';
+  for (let i = 1; i < path.length - 1; i += 2) {
+    const px = (path[i].col + 0.5) * tileW;
+    const py = (path[i].row + 0.5) * tileH;
+    const ox = ((i * 11) % 7 - 3) * (tileSize * 0.08);
+    const oy = ((i * 7) % 5 - 2) * (tileSize * 0.08);
+    ctx.beginPath();
+    ctx.ellipse(px + ox, py + oy, 3.2, 2.2, 0.4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
 }
 
 function drawTileHighlight(
@@ -301,11 +521,13 @@ function drawTileHighlight(
   const y = tile.row * tileH;
   ctx.save();
   ctx.fillStyle = fill;
-  ctx.fillRect(x + 2, y + 2, tileW - 4, tileH - 4);
+  ctx.beginPath();
+  ctx.roundRect(x + 3, y + 3, tileW - 6, tileH - 6, 8);
+  ctx.fill();
   ctx.strokeStyle = stroke;
-  ctx.lineWidth = 2;
-  if (dashed) ctx.setLineDash([4, 3]);
-  ctx.strokeRect(x + 3, y + 3, tileW - 6, tileH - 6);
+  ctx.lineWidth = 2.2;
+  if (dashed) ctx.setLineDash([5, 3]);
+  ctx.stroke();
   ctx.restore();
 }
 
@@ -317,14 +539,32 @@ function drawEntranceSign(
   h: number,
 ): void {
   ctx.save();
-  ctx.fillStyle = '#3d5a45';
-  ctx.fillRect(x + 4, y + 4, w - 8, h - 8);
-  ctx.fillStyle = '#ffe66d';
-  ctx.font = `800 ${Math.max(9, Math.floor(w * 0.21))}px system-ui, sans-serif`;
+  // Wooden park sign posts
+  ctx.fillStyle = '#5c3a21';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.8;
+  ctx.fillRect(x + w * 0.18, y + h * 0.5, w * 0.12, h * 0.4);
+  ctx.strokeRect(x + w * 0.18, y + h * 0.5, w * 0.12, h * 0.4);
+  ctx.fillRect(x + w * 0.7, y + h * 0.5, w * 0.12, h * 0.4);
+  ctx.strokeRect(x + w * 0.7, y + h * 0.5, w * 0.12, h * 0.4);
+
+  // Park signboard
+  const boardGrad = ctx.createLinearGradient(x, y + h * 0.1, x, y + h * 0.65);
+  boardGrad.addColorStop(0, '#9c6644');
+  boardGrad.addColorStop(1, '#7f4f24');
+  ctx.fillStyle = boardGrad;
+  ctx.beginPath();
+  ctx.roundRect(x + 3, y + h * 0.12, w - 6, h * 0.52, 6);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#fff3b0';
+  ctx.font = `900 ${Math.max(8, Math.floor(w * 0.19))}px system-ui, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('TRAIL', x + w / 2, y + h * 0.42);
-  ctx.fillText('▼', x + w / 2, y + h * 0.74);
+  ctx.fillText('TRAIL', x + w / 2, y + h * 0.32);
+  ctx.fillStyle = '#ffd166';
+  ctx.fillText('▼', x + w / 2, y + h * 0.52);
   ctx.restore();
 }
 
@@ -334,23 +574,46 @@ function drawSanctuaryDen(
   y: number,
   w: number,
   h: number,
+  timeSeconds: number,
 ): void {
+  const cx = x + w / 2;
   ctx.save();
-  ctx.fillStyle = '#2b2d42';
+  // Cozy mossy stone cave arch
+  ctx.fillStyle = '#4a5759';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.2;
   ctx.beginPath();
-  ctx.roundRect(x + 4, y + 6, w - 8, h - 10, 10);
+  ctx.roundRect(x + 3, y + 4, w - 6, h - 8, [16, 16, 6, 6]);
   ctx.fill();
-  // Cute wooden "KEEP OUT" plank
-  ctx.fillStyle = '#a47148';
-  ctx.fillRect(x + 6, y + h * 0.52, w - 12, h * 0.34);
-  ctx.fillStyle = '#fff8e7';
-  ctx.font = `900 ${Math.max(8, Math.floor(w * 0.19))}px system-ui, sans-serif`;
+  ctx.stroke();
+
+  // Warm mysterious cave interior
+  ctx.fillStyle = '#1b1d2b';
+  ctx.beginPath();
+  ctx.roundRect(x + 9, y + h * 0.22, w - 18, h * 0.52, [12, 12, 4, 4]);
+  ctx.fill();
+
+  // Flickering warm lantern glow inside den
+  const glow = 0.75 + Math.sin(timeSeconds * 6) * 0.15;
+  ctx.fillStyle = `rgba(255, 209, 102, ${glow})`;
+  ctx.beginPath();
+  ctx.arc(cx, y + h * 0.36, Math.min(w, h) * 0.11, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Cheeky wooden "NO PICS!" sign nailed across bottom
+  ctx.fillStyle = '#c68b59';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.roundRect(x + 4, y + h * 0.58, w - 8, h * 0.32, 4);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#24140a';
+  ctx.font = `900 ${Math.max(7, Math.floor(w * 0.17))}px system-ui, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('DEN', x + w / 2, y + h * 0.32);
-  ctx.fillStyle = '#2b1d12';
-  ctx.font = `800 ${Math.max(7, Math.floor(w * 0.15))}px system-ui, sans-serif`;
-  ctx.fillText('NO PICS', x + w / 2, y + h * 0.69);
+  ctx.fillText('NO PICS!', cx, y + h * 0.75);
   ctx.restore();
 }
 
@@ -363,33 +626,52 @@ function drawBoulder(
 ): void {
   const cx = x + w / 2;
   const cy = y + h / 2;
-  const r = Math.min(w, h) * 0.36;
+  const r = Math.min(w, h) * 0.38;
   ctx.save();
-  // Shadow
-  ctx.fillStyle = 'rgba(0,0,0,0.22)';
+
+  // Soft ground shadow
+  ctx.fillStyle = 'rgba(14, 34, 20, 0.32)';
   ctx.beginPath();
-  ctx.ellipse(cx + 2, cy + r * 0.72, r * 0.95, r * 0.42, 0, 0, Math.PI * 2);
+  ctx.ellipse(cx + 2, cy + r * 0.72, r * 1.02, r * 0.42, 0, 0, Math.PI * 2);
   ctx.fill();
-  // Rock body
-  ctx.fillStyle = '#7c858b';
+
+  // Cute fern fronds behind boulder
+  ctx.fillStyle = '#40916c';
   ctx.beginPath();
-  ctx.moveTo(cx - r, cy + r * 0.3);
-  ctx.lineTo(cx - r * 0.75, cy - r * 0.65);
-  ctx.lineTo(cx + r * 0.15, cy - r * 0.85);
-  ctx.lineTo(cx + r * 0.95, cy - r * 0.25);
-  ctx.lineTo(cx + r * 0.85, cy + r * 0.55);
-  ctx.lineTo(cx - r * 0.6, cy + r * 0.65);
+  ctx.ellipse(cx - r * 0.72, cy + r * 0.45, r * 0.32, r * 0.14, -0.5, 0, Math.PI * 2);
+  ctx.ellipse(cx + r * 0.74, cy + r * 0.45, r * 0.3, r * 0.14, 0.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Cel-shaded chunky rock body
+  const rockGrad = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+  rockGrad.addColorStop(0, '#a8b3b9');
+  rockGrad.addColorStop(0.55, '#7c878e');
+  rockGrad.addColorStop(1, '#586268');
+  ctx.fillStyle = rockGrad;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(cx - r * 0.92, cy + r * 0.34);
+  ctx.quadraticCurveTo(cx - r * 0.9, cy - r * 0.62, cx - r * 0.1, cy - r * 0.8);
+  ctx.quadraticCurveTo(cx + r * 0.82, cy - r * 0.72, cx + r * 0.92, cy + r * 0.25);
+  ctx.quadraticCurveTo(cx + r * 0.7, cy + r * 0.68, cx - r * 0.55, cy + r * 0.66);
   ctx.closePath();
   ctx.fill();
-  // Light highlight facet + moss
-  ctx.fillStyle = '#9aa3a8';
+  ctx.stroke();
+
+  // Sunlit glossy highlight + bright moss cap
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.26)';
   ctx.beginPath();
-  ctx.arc(cx - r * 0.25, cy - r * 0.25, r * 0.32, 0, Math.PI * 2);
+  ctx.ellipse(cx - r * 0.32, cy - r * 0.22, r * 0.28, r * 0.16, -0.45, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = '#70a957';
+
+  ctx.fillStyle = '#80b918';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.6;
   ctx.beginPath();
-  ctx.ellipse(cx + r * 0.15, cy - r * 0.52, r * 0.4, r * 0.2, 0.2, 0, Math.PI * 2);
+  ctx.ellipse(cx + r * 0.12, cy - r * 0.5, r * 0.46, r * 0.22, 0.22, 0, Math.PI * 2);
   ctx.fill();
+  ctx.stroke();
   ctx.restore();
 }
 
@@ -399,69 +681,61 @@ function drawPineObstacle(
   y: number,
   w: number,
   h: number,
+  seed: number,
+  timeSeconds: number,
 ): void {
   const cx = x + w / 2;
   const cy = y + h / 2;
-  const r = Math.min(w, h) * 0.38;
+  const r = Math.min(w, h) * 0.4;
+  const sway = Math.sin(timeSeconds * 2 + seed) * 2.2;
+
   ctx.save();
-  // Shadow
-  ctx.fillStyle = 'rgba(0,0,0,0.24)';
+  // Drop shadow
+  ctx.fillStyle = 'rgba(12, 32, 18, 0.34)';
   ctx.beginPath();
-  ctx.ellipse(cx, cy + r * 0.8, r * 0.75, r * 0.3, 0, 0, Math.PI * 2);
-  ctx.fill();
-  // Trunk
-  ctx.fillStyle = '#5c3d2e';
-  ctx.fillRect(cx - r * 0.18, cy + r * 0.25, r * 0.36, r * 0.58);
-  // Layered cartoon pine triangles
-  ctx.fillStyle = '#1f5434';
-  ctx.beginPath();
-  ctx.moveTo(cx, cy - r * 0.95);
-  ctx.lineTo(cx - r * 0.9, cy + r * 0.45);
-  ctx.lineTo(cx + r * 0.9, cy + r * 0.45);
-  ctx.closePath();
+  ctx.ellipse(cx + 2, cy + r * 0.82, r * 0.85, r * 0.32, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.fillStyle = '#2d6e46';
-  ctx.beginPath();
-  ctx.moveTo(cx, cy - r * 1.02);
-  ctx.lineTo(cx - r * 0.68, cy - r * 0.05);
-  ctx.lineTo(cx + r * 0.68, cy - r * 0.05);
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
-}
-
-function drawPathChevrons(
-  ctx: CanvasRenderingContext2D,
-  state: GameState,
-  tileW: number,
-  tileH: number,
-): void {
-  const path = state.grid.path;
-  ctx.save();
-  ctx.strokeStyle = 'rgba(130, 95, 58, 0.32)';
+  // Sturdy trunk
+  ctx.fillStyle = '#6f4518';
+  ctx.strokeStyle = INK;
   ctx.lineWidth = 2;
-  ctx.lineCap = 'round';
-  for (let i = 1; i < path.length - 1; i += 3) {
-    const curr = path[i];
-    const next = path[i + 1];
-    const cx = (curr.col + 0.5) * tileW;
-    const cy = (curr.row + 0.5) * tileH;
-    const angle = Math.atan2(next.row - curr.row, next.col - curr.col);
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(angle);
+  ctx.fillRect(cx - r * 0.2, cy + r * 0.25, r * 0.4, r * 0.56);
+  ctx.strokeRect(cx - r * 0.2, cy + r * 0.25, r * 0.4, r * 0.56);
+
+  // 3-tier lush cel-shaded evergreen canopy
+  const tiers = [
+    { yTop: -r * 0.55, yBot: r * 0.48, halfW: r * 0.94, color: '#1b5e37', tipShift: sway * 0.4 },
+    { yTop: -r * 0.86, yBot: r * 0.08, halfW: r * 0.76, color: '#2b7a48', tipShift: sway * 0.7 },
+    { yTop: -r * 1.12, yBot: -r * 0.26, halfW: r * 0.54, color: '#409e58', tipShift: sway },
+  ];
+
+  for (const tier of tiers) {
+    ctx.fillStyle = tier.color;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(-4, -5);
-    ctx.lineTo(4, 0);
-    ctx.lineTo(-4, 5);
+    ctx.moveTo(cx + tier.tipShift, cy + tier.yTop);
+    ctx.lineTo(cx - tier.halfW, cy + tier.yBot);
+    ctx.quadraticCurveTo(cx, cy + tier.yBot + r * 0.14, cx + tier.halfW, cy + tier.yBot);
+    ctx.closePath();
+    ctx.fill();
     ctx.stroke();
-    ctx.restore();
+
+    // Warm sunlit left highlight edge
+    ctx.fillStyle = 'rgba(210, 255, 160, 0.18)';
+    ctx.beginPath();
+    ctx.moveTo(cx + tier.tipShift, cy + tier.yTop + 2);
+    ctx.lineTo(cx - tier.halfW * 0.78, cy + tier.yBot - 2);
+    ctx.lineTo(cx - tier.halfW * 0.15, cy + tier.yBot - 2);
+    ctx.closePath();
+    ctx.fill();
   }
+
   ctx.restore();
 }
 
-function drawCryptid(
+function drawPlacedCryptid(
   ctx: CanvasRenderingContext2D,
   unit: PlacedCryptid,
   tileW: number,
@@ -471,114 +745,49 @@ function drawCryptid(
   isSelected: boolean,
 ): void {
   const cx = unit.x * tileW;
-  const bob = Math.sin(timeSeconds * 4 + unit.anchor.col) * 2;
-  const punch = unit.attackAnimTimer > 0 ? Math.sin((unit.attackAnimTimer / 0.22) * Math.PI) * 5 : 0;
-  const cy = unit.y * tileH + bob - punch;
-  const r = tileSize * 0.34;
+  const baseY = unit.y * tileH;
+  const hover =
+    unit.defId === 'mothman'
+      ? Math.sin(timeSeconds * 4.5 + unit.anchor.col) * 3.5 - 3
+      : Math.sin(timeSeconds * 4 + unit.anchor.col) * 1.5;
+  const attackNorm = unit.attackAnimTimer > 0 ? Math.sin((unit.attackAnimTimer / 0.22) * Math.PI) : 0;
+  const cy = baseY + hover - attackNorm * 5;
+  const r = tileSize * 0.36;
 
   ctx.save();
 
+  // Golden selection ring
   if (isSelected) {
     ctx.strokeStyle = '#ffe66d';
+    ctx.fillStyle = 'rgba(255, 230, 109, 0.18)';
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.arc(cx, unit.y * tileH, r * 1.25, 0, Math.PI * 2);
+    ctx.ellipse(cx, baseY + r * 0.42, r * 1.25, r * 0.62, 0, 0, Math.PI * 2);
+    ctx.fill();
     ctx.stroke();
   }
 
-  // Drop shadow
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+  // Soft elliptical drop shadow
+  ctx.fillStyle = 'rgba(12, 26, 16, 0.3)';
   ctx.beginPath();
-  ctx.ellipse(cx, unit.y * tileH + r * 0.72, r * 0.85, r * 0.32, 0, 0, Math.PI * 2);
+  ctx.ellipse(cx, baseY + r * 0.65, r * 0.82, r * 0.3, 0, 0, Math.PI * 2);
   ctx.fill();
 
+  // Cute sprinting dust puffs when Cavalry is moving!
+  if (unit.archetype === 'cavalry' && unit.movePath.length > 0) {
+    const puffPhase = (timeSeconds * 8) % 1;
+    ctx.fillStyle = `rgba(240, 236, 220, ${0.55 * (1 - puffPhase)})`;
+    ctx.beginPath();
+    ctx.arc(cx - unit.facing * (r * 0.7 + puffPhase * 8), baseY + r * 0.55, 4 + puffPhase * 4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   if (unit.defId === 'bigfoot') {
-    // Big fluffy brown brawler
-    ctx.fillStyle = '#6f4525';
-    ctx.beginPath();
-    ctx.roundRect(cx - r * 0.85, cy - r * 0.75, r * 1.7, r * 1.55, r * 0.65);
-    ctx.fill();
-    // Face patch
-    ctx.fillStyle = '#c99364';
-    ctx.beginPath();
-    ctx.ellipse(cx, cy - r * 0.1, r * 0.56, r * 0.42, 0, 0, Math.PI * 2);
-    ctx.fill();
-    // Eyes & goofy grin
-    ctx.fillStyle = '#1b1b1b';
-    ctx.beginPath();
-    ctx.arc(cx - r * 0.2, cy - r * 0.18, r * 0.11, 0, Math.PI * 2);
-    ctx.arc(cx + r * 0.2, cy - r * 0.18, r * 0.11, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#3b2010';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(cx, cy + r * 0.02, r * 0.22, 0.15, Math.PI - 0.15);
-    ctx.stroke();
-    // Little forest leaf on head
-    ctx.fillStyle = '#8ac926';
-    ctx.beginPath();
-    ctx.ellipse(cx + r * 0.15, cy - r * 0.82, r * 0.28, r * 0.13, -0.4, 0, Math.PI * 2);
-    ctx.fill();
+    drawBigfootSprite(ctx, cx, cy, r, timeSeconds + unit.anchor.col, attackNorm, unit.facing);
   } else if (unit.defId === 'mothman') {
-    // Fluttering wings
-    const wingFlap = Math.sin(timeSeconds * 11) * 0.18;
-    ctx.fillStyle = '#4f4670';
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.beginPath();
-    ctx.ellipse(-r * 0.78, 0, r * 0.55, r * 0.85, -0.35 + wingFlap, 0, Math.PI * 2);
-    ctx.ellipse(r * 0.78, 0, r * 0.55, r * 0.85, 0.35 - wingFlap, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-    // Fuzzy body
-    ctx.fillStyle = '#2d2744';
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, r * 0.62, r * 0.78, 0, 0, Math.PI * 2);
-    ctx.fill();
-    // Cute fuzzy antennae
-    ctx.strokeStyle = '#c8b6ff';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(cx - r * 0.2, cy - r * 0.68);
-    ctx.quadraticCurveTo(cx - r * 0.45, cy - r * 1.15, cx - r * 0.65, cy - r * 1.0);
-    ctx.moveTo(cx + r * 0.2, cy - r * 0.68);
-    ctx.quadraticCurveTo(cx + r * 0.45, cy - r * 1.15, cx + r * 0.65, cy - r * 1.0);
-    ctx.stroke();
-    // Iconic glowing red eyes!
-    ctx.fillStyle = '#ff4d6d';
-    ctx.shadowColor = '#ff4d6d';
-    ctx.shadowBlur = 8;
-    ctx.beginPath();
-    ctx.arc(cx - r * 0.22, cy - r * 0.14, r * 0.18, 0, Math.PI * 2);
-    ctx.arc(cx + r * 0.22, cy - r * 0.14, r * 0.18, 0, Math.PI * 2);
-    ctx.fill();
+    drawMothmanSprite(ctx, cx, cy, r * 0.94, timeSeconds + unit.anchor.row, attackNorm, unit.facing);
   } else {
-    // Chupacabra (spiky fast green prowler!)
-    ctx.fillStyle = '#2d8a61';
-    ctx.beginPath();
-    ctx.ellipse(cx, cy + r * 0.08, r * 0.82, r * 0.66, 0, 0, Math.PI * 2);
-    ctx.fill();
-    // Pointy ears & dorsal spikes
-    ctx.fillStyle = '#b7f07a';
-    ctx.beginPath();
-    ctx.moveTo(cx - r * 0.55, cy - r * 0.35);
-    ctx.lineTo(cx - r * 0.75, cy - r * 0.98);
-    ctx.lineTo(cx - r * 0.15, cy - r * 0.52);
-    ctx.moveTo(cx + r * 0.55, cy - r * 0.35);
-    ctx.lineTo(cx + r * 0.75, cy - r * 0.98);
-    ctx.lineTo(cx + r * 0.15, cy - r * 0.52);
-    ctx.fill();
-    // Mischievous glowing eyes
-    ctx.fillStyle = '#ffe66d';
-    ctx.beginPath();
-    ctx.arc(cx - r * 0.24, cy - r * 0.05, r * 0.15, 0, Math.PI * 2);
-    ctx.arc(cx + r * 0.24, cy - r * 0.05, r * 0.15, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#1b1b1b';
-    ctx.beginPath();
-    ctx.arc(cx - r * 0.24, cy - r * 0.05, r * 0.07, 0, Math.PI * 2);
-    ctx.arc(cx + r * 0.24, cy - r * 0.05, r * 0.07, 0, Math.PI * 2);
-    ctx.fill();
+    drawChupacabraSprite(ctx, cx, cy, r * 0.95, timeSeconds + unit.anchor.col, attackNorm, unit.facing);
   }
 
   ctx.restore();
@@ -597,89 +806,186 @@ function drawEnemy(
   if (!def) return;
 
   const cx = enemy.x * tileW;
-  const waddle = enemy.focusing ? 0 : Math.sin(timeSeconds * 10 + enemy.pathIndex) * 2;
-  const cy = enemy.y * tileH + waddle;
-  const r = tileSize * 0.27;
+  const baseY = enemy.y * tileH;
+  const waddle = enemy.focusing ? 0 : Math.abs(Math.sin(timeSeconds * 9 + enemy.pathIndex)) * 3.5;
+  const tilt = enemy.focusing ? 0 : Math.sin(timeSeconds * 9 + enemy.pathIndex) * 0.08;
+  const cy = baseY - waddle;
+  const r = tileSize * 0.28;
 
   ctx.save();
 
-  // Shadow
-  ctx.fillStyle = 'rgba(0,0,0,0.22)';
+  // Drop shadow
+  ctx.fillStyle = 'rgba(12, 24, 15, 0.28)';
   ctx.beginPath();
-  ctx.ellipse(cx, enemy.y * tileH + r * 0.85, r * 0.8, r * 0.3, 0, 0, Math.PI * 2);
+  ctx.ellipse(cx, baseY + r * 0.82, r * 0.85, r * 0.32, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Body / shirt
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(tilt);
+
+  // Chunky cartoon shoes
+  ctx.fillStyle = '#332b29';
+  ctx.beginPath();
+  ctx.ellipse(-r * 0.28, r * 0.78, r * 0.24, r * 0.14, 0, 0, Math.PI * 2);
+  ctx.ellipse(r * 0.28, r * 0.78, r * 0.24, r * 0.14, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Outfit body with crisp cartoon outline
   ctx.fillStyle = enemy.hitFlashTimer > 0 ? '#ffffff' : def.color;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.roundRect(cx - r * 0.72, cy - r * 0.2, r * 1.44, r * 1.0, r * 0.4);
+  ctx.roundRect(-r * 0.7, -r * 0.18, r * 1.4, r * 0.96, r * 0.42);
   ctx.fill();
+  ctx.stroke();
 
-  // Head
+  // Shirt accent stripes / vest detail
+  ctx.fillStyle = def.accent;
+  ctx.fillRect(-r * 0.35, r * 0.02, r * 0.7, r * 0.24);
+
+  // Expressive head
   ctx.fillStyle = '#ffd6b0';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.arc(cx, cy - r * 0.45, r * 0.5, 0, Math.PI * 2);
+  ctx.arc(0, -r * 0.46, r * 0.52, 0, Math.PI * 2);
   ctx.fill();
+  ctx.stroke();
 
-  // Distinct headgear / camera props so every enemy reads at a glance
   if (enemy.defId === 'tourist') {
-    // Sun hat + selfie stick
-    ctx.fillStyle = '#ffe66d';
+    // Cool round sunglasses + straw sunhat + selfie stick!
+    ctx.fillStyle = '#1d3557';
     ctx.beginPath();
-    ctx.ellipse(cx, cy - r * 0.78, r * 0.75, r * 0.22, 0, 0, Math.PI * 2);
+    ctx.arc(-r * 0.18, -r * 0.46, r * 0.14, 0, Math.PI * 2);
+    ctx.arc(r * 0.18, -r * 0.46, r * 0.14, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#333';
-    ctx.lineWidth = 2;
+    ctx.fillStyle = '#f4d35e';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
-    ctx.moveTo(cx + r * 0.55, cy);
-    ctx.lineTo(cx + r * 1.15, cy - r * 0.7);
+    ctx.ellipse(0, -r * 0.82, r * 0.86, r * 0.25, 0, 0, Math.PI * 2);
+    ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = '#111';
-    ctx.fillRect(cx + r * 1.0, cy - r * 0.92, r * 0.36, r * 0.28);
-  } else if (enemy.defId === 'blogger') {
-    // Tinfoil / beanie hat + LIVE badge
-    ctx.fillStyle = '#cfd8dc';
     ctx.beginPath();
-    ctx.moveTo(cx - r * 0.48, cy - r * 0.7);
-    ctx.lineTo(cx, cy - r * 1.25);
-    ctx.lineTo(cx + r * 0.48, cy - r * 0.7);
+    ctx.arc(0, -r * 0.86, r * 0.46, Math.PI, 0);
+    ctx.fill();
+    ctx.stroke();
+    // Red ribbon
+    ctx.fillStyle = '#e63946';
+    ctx.fillRect(-r * 0.44, -r * 0.9, r * 0.88, r * 0.12);
+
+    // Shiny selfie stick + glowing phone screen
+    ctx.strokeStyle = '#d9e2ec';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(r * 0.55, r * 0.05);
+    ctx.lineTo(r * 1.25, -r * 0.72);
+    ctx.stroke();
+    ctx.fillStyle = '#222';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(r * 1.06, -r * 0.98, r * 0.42, r * 0.32);
+    ctx.fillStyle = '#90e0ef';
+    ctx.fillRect(r * 1.11, -r * 0.93, r * 0.32, r * 0.22);
+  } else if (enemy.defId === 'blogger') {
+    // Excited wide eyes + shiny crinkled tinfoil hat + LIVE ring-light phone!
+    ctx.fillStyle = '#1b1410';
+    ctx.beginPath();
+    ctx.arc(-r * 0.16, -r * 0.46, r * 0.09, 0, Math.PI * 2);
+    ctx.arc(r * 0.18, -r * 0.46, r * 0.09, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Metallic tinfoil cone hat
+    const foilGrad = ctx.createLinearGradient(-r * 0.5, -r * 1.3, r * 0.5, -r * 0.7);
+    foilGrad.addColorStop(0, '#f8f9fa');
+    foilGrad.addColorStop(0.5, '#adb5bd');
+    foilGrad.addColorStop(1, '#dee2e6');
+    ctx.fillStyle = foilGrad;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.52, -r * 0.74);
+    ctx.lineTo(0, -r * 1.42);
+    ctx.lineTo(r * 0.52, -r * 0.74);
     ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = '#ff2a55';
-    ctx.beginPath();
-    ctx.arc(cx + r * 0.85, cy - r * 0.4, 3.5, 0, Math.PI * 2);
-    ctx.fill();
-  } else {
-    // Telephoto Birdwatcher: big dark telephoto lens!
-    ctx.fillStyle = '#264653';
-    ctx.beginPath();
-    ctx.ellipse(cx, cy - r * 0.82, r * 0.6, r * 0.2, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#1d1d1d';
-    ctx.fillRect(cx + r * 0.25, cy - r * 0.35, r * 1.05, r * 0.42);
-    ctx.fillStyle = enemy.focusing ? '#52ff88' : '#74c6ff';
-    ctx.beginPath();
-    ctx.arc(cx + r * 1.28, cy - r * 0.14, r * 0.16, 0, Math.PI * 2);
-    ctx.fill();
-  }
+    ctx.stroke();
 
-  // Slow indicator ring
-  if (enemy.slowTimer > 0) {
-    ctx.strokeStyle = '#90e0ef';
+    // Blinking red LIVE dot
+    if (Math.sin(timeSeconds * 12) > 0) {
+      ctx.fillStyle = '#ff2a55';
+      ctx.beginPath();
+      ctx.arc(r * 0.9, -r * 0.45, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else {
+    // Telephoto Birdwatcher: safari bucket hat + massive telephoto zoom lens!
+    ctx.fillStyle = '#457b9d';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.ellipse(0, -r * 0.82, r * 0.7, r * 0.24, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.roundRect(-r * 0.44, -r * 1.15, r * 0.88, r * 0.36, [8, 8, 2, 2]);
+    ctx.fill();
+    ctx.stroke();
+
+    // Giant telephoto lens barrel
+    ctx.fillStyle = '#252627';
+    ctx.strokeStyle = INK;
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(cx, enemy.y * tileH, r * 1.15, 0, Math.PI * 2);
+    ctx.roundRect(r * 0.15, -r * 0.4, r * 1.25, r * 0.48, 4);
+    ctx.fill();
+    ctx.stroke();
+    // Chrome focus ring
+    ctx.fillStyle = '#ffd166';
+    ctx.fillRect(r * 0.65, -r * 0.4, r * 0.16, r * 0.48);
+    // Gleaming glass lens front
+    ctx.fillStyle = enemy.focusing ? '#52ff88' : '#74d0ff';
+    ctx.beginPath();
+    ctx.arc(r * 1.38, -r * 0.16, r * 0.2, 0, Math.PI * 2);
+    ctx.fill();
     ctx.stroke();
   }
 
-  // HP Bar
-  const barW = tileSize * 0.62;
-  const barH = 5;
+  ctx.restore();
+
+  // Spinning cartoon stars when slowed by Bigfoot's boulder!
+  if (enemy.slowTimer > 0) {
+    ctx.fillStyle = '#ffe66d';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.2;
+    for (let s = 0; s < 3; s++) {
+      const ang = timeSeconds * 5 + (s * Math.PI * 2) / 3;
+      const sx = cx + Math.cos(ang) * r * 0.72;
+      const sy = cy - r * 1.25 + Math.sin(ang) * r * 0.24;
+      ctx.beginPath();
+      ctx.arc(sx, sy, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+
+  // Crisp pill-shaped HP Bar
+  const barW = tileSize * 0.66;
+  const barH = 6;
+  const bx = cx - barW / 2;
+  const by = cy - r * 1.65;
   const hpRatio = Math.max(0, enemy.hp / enemy.maxHp);
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
-  ctx.fillRect(cx - barW / 2, cy - r * 1.55, barW, barH);
-  ctx.fillStyle = hpRatio > 0.5 ? '#70e000' : hpRatio > 0.25 ? '#ffbe0b' : '#ff595e';
-  ctx.fillRect(cx - barW / 2 + 1, cy - r * 1.55 + 1, (barW - 2) * hpRatio, barH - 2);
+
+  ctx.fillStyle = 'rgba(12, 16, 14, 0.72)';
+  ctx.beginPath();
+  ctx.roundRect(bx, by, barW, barH, 3);
+  ctx.fill();
+
+  ctx.fillStyle = hpRatio > 0.5 ? '#70e000' : hpRatio > 0.25 ? '#ffbe0b' : '#ff4d6d';
+  ctx.beginPath();
+  ctx.roundRect(bx + 1, by + 1, Math.max(0, (barW - 2) * hpRatio), barH - 2, 2);
+  ctx.fill();
 
   ctx.restore();
 }
@@ -692,23 +998,30 @@ function drawFocusBracket(
   targetY: number,
   tileSize: number,
   progress: number,
+  timeSeconds: number,
 ): void {
+  const isUrgent = progress > 0.72;
+  const bracketColor = isUrgent ? '#ff4d6d' : '#52ff88';
+
   ctx.save();
-  // Faint sightline from Birdwatcher to cryptid
-  ctx.strokeStyle = progress > 0.75 ? 'rgba(255, 89, 100, 0.65)' : 'rgba(82, 255, 136, 0.5)';
-  ctx.lineWidth = 1.5;
-  ctx.setLineDash([4, 4]);
+  // Animated laser sightline from telephoto lens
+  ctx.strokeStyle = isUrgent ? 'rgba(255, 77, 109, 0.75)' : 'rgba(82, 255, 136, 0.55)';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([5, 5]);
+  ctx.lineDashOffset = -timeSeconds * 24;
   ctx.beginPath();
   ctx.moveTo(fromX, fromY);
   ctx.lineTo(targetX, targetY);
   ctx.stroke();
   ctx.setLineDash([]);
 
-  // Tightening camera viewfinder corners!
-  const boxHalf = tileSize * (0.68 - 0.34 * progress);
-  const corner = tileSize * 0.16;
-  ctx.strokeStyle = progress > 0.75 ? '#ff4d6d' : '#52ff88';
-  ctx.lineWidth = 3;
+  // Tightening camera viewfinder corners
+  const boxHalf = tileSize * (0.72 - 0.36 * progress);
+  const corner = tileSize * 0.18;
+  ctx.strokeStyle = bracketColor;
+  ctx.shadowColor = bracketColor;
+  ctx.shadowBlur = 8;
+  ctx.lineWidth = 3.2;
 
   const corners: Array<[number, number, number, number]> = [
     [-1, -1, 1, 1],
@@ -726,6 +1039,43 @@ function drawFocusBracket(
     ctx.stroke();
   }
 
+  // Mini circular focus countdown ring
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = bracketColor;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(targetX, targetY, tileSize * 0.24, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * progress);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawAmbientForestLight(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  timeSeconds: number,
+): void {
+  ctx.save();
+  // Warm diagonal sunlit forest shafts
+  const sunGrad = ctx.createLinearGradient(0, 0, width * 0.85, height * 0.7);
+  sunGrad.addColorStop(0, 'rgba(255, 245, 195, 0.13)');
+  sunGrad.addColorStop(0.5, 'rgba(255, 245, 195, 0.03)');
+  sunGrad.addColorStop(1, 'rgba(255, 245, 195, 0)');
+  ctx.fillStyle = sunGrad;
+  ctx.fillRect(0, 0, width, height);
+
+  // Drifting golden forest fireflies / sunlit pollen
+  for (let i = 0; i < 10; i++) {
+    const fx = ((i * 67 + timeSeconds * (8 + (i % 4) * 3)) % (width + 20)) - 10;
+    const fy =
+      ((i * 83 + Math.sin(timeSeconds * 1.4 + i * 2.1) * 18) % height + height) % height;
+    const glow = 0.35 + Math.sin(timeSeconds * 3.2 + i * 1.7) * 0.3;
+    ctx.fillStyle = `rgba(255, 246, 168, ${Math.max(0.08, glow)})`;
+    ctx.beginPath();
+    ctx.arc(fx, fy, 1.8 + (i % 2), 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.restore();
 }
 
@@ -736,11 +1086,12 @@ function drawFloatingLabel(
   y: number,
   color: string,
 ): void {
-  ctx.font = '800 13px system-ui, sans-serif';
+  ctx.font = '900 14px "Trebuchet MS", system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.75)';
-  ctx.lineWidth = 3;
+  ctx.strokeStyle = 'rgba(16, 16, 14, 0.88)';
+  ctx.lineWidth = 4;
+  ctx.lineJoin = 'round';
   ctx.strokeText(text, x, y);
   ctx.fillStyle = color;
   ctx.fillText(text, x, y);

@@ -1,6 +1,6 @@
 # Keep It Blurry — Game Design Document (Working Draft)
 
-> **Status:** Vertical Slice Prototype — TypeScript + Vite + HTML5 Canvas 2D (Portrait PWA)
+> **Status:** Vertical Slice — moving to Godot 4.8 (GDScript, portrait, Android first)
 
 ## 1. High Concept
 
@@ -32,6 +32,18 @@ Instead of traditional Tower Defense lives/hearts and plain numeric scores, **Cl
 - **Focusing Enemies (Adult Depth):** Certain enemies (like Birdwatchers with telephoto lenses or Camera Drones) pause mid-path to focus. A visible camera focus bracket tightens around a nearby cryptid; if they aren't stunned, knocked back, interrupted, or defeated before the shutter clicks, they add Clarity (e.g., `+5%`) without even reaching the exit.
 - **Smudge & Ruin Counterplay:** Support cryptids and abilities directly sabotage camera gear (flashing lenses to reset focus timers, splashing water onto lenses so humans pause to wipe them, shaking/fogging the scene).
 - **Between-Wave Snapshots:** Between waves, a quick mini-Polaroid slides in showing how blurry that wave stayed, awarding bonus in-run currency (e.g., *Mystery* / *Pinecones*) for staying under a Clarity threshold (e.g., `< 15%`).
+
+---
+
+### Camera Sight Lines (current rules)
+
+- Every human carries a sweeping view cone. Trees and rocks block it.
+- A cryptid in view fills that camera's shutter; a full shutter adds Clarity. Out of view, it drains.
+- All cryptids hide off the trail: Bigfoot 1 tile, Mothman 1–2, Chupacabra 1–3. A deeper Chupacabra camp covers less trail.
+- While placing, tiles are marked Hidden, Risky or Exposed: whether the next wave's cameras would get under half a shutter, at least half, or a photo.
+- Exact numbers: `assets/data/` and `docs/superpowers/specs/2026-12-17-godot-port-sight-lines-design.md`. These replace the older focus and on-path rules below.
+
+**Later idea:** day during placement, night during waves, with sight lines as flashlights, lanterns, green night vision and FLIR for the Documentary Crew.
 
 ---
 
@@ -144,11 +156,11 @@ Duplicate cards instantly convert into **Footprints** (with a playful animation,
 ## 8. Locked Technical Decisions & Next Steps
 
 ### Locked Decisions
-- **Tech Stack:** TypeScript + Vite + HTML5 Canvas 2D + lightweight HTML/CSS HUD (installable PWA for instant phone/tablet playtesting).
+- **Tech Stack:** Godot 4.8 with GDScript (replacing the TypeScript prototype).
 - **Orientation:** Portrait (vertical, one-handed mobile layout; centered cleanly on desktop).
 - **Cavalry Controls:** Auto-roam within a bounded home zone (navigating around grid obstacles) + optional tap-to-reposition for manual tactical control.
 - **In-Run Currency:** **Pinecones** (earned from stopping enemies & blurry wave bonuses) vs. meta currency **Footprints**.
-- **Testing & Data Split:** Pure simulation logic in `src/core/` tested with Vitest; game data (cryptids, maps, waves, tabloid headlines) stored in `assets/data/` per `LICENSE.md`.
+- **Testing & Data Split:** Pure rules in `game/core/` tested by `game/tests/run.sh`; game data (cryptids, maps, waves, tabloid headlines) stored in `assets/data/` per `LICENSE.md`.
 
 ### Upcoming Exploration
 1. **Playtest Vertical Slice:** Gather hands-on feedback on tile size, Cavalry movement readability, and Clarity pacing.

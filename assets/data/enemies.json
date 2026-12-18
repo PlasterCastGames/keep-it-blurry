@@ -12,7 +12,16 @@
     "focusDuration": 0,
     "focusClarity": 0,
     "color": "#f4a261",
-    "accent": "#2a9d8f"
+    "accent": "#2a9d8f",
+    "sight": {
+      "range": 2.0,
+      "halfAngle": 30,
+      "shutter": 2.0,
+      "clarity": 4,
+      "stops": false,
+      "shape": "cone",
+      "color": "#fff4aa"
+    }
   },
   {
     "id": "blogger",
@@ -27,12 +36,21 @@
     "focusDuration": 0,
     "focusClarity": 0,
     "color": "#e76f51",
-    "accent": "#ffe66d"
+    "accent": "#ffe66d",
+    "sight": {
+      "range": 1.8,
+      "halfAngle": 36,
+      "shutter": 1.5,
+      "clarity": 4,
+      "stops": false,
+      "shape": "cone",
+      "color": "#fff4aa"
+    }
   },
   {
     "id": "birdwatcher",
     "name": "Telephoto Birdwatcher",
-    "tagline": "Stops to focus a giant lens — blind or defeat them before the shutter clicks!",
+    "tagline": "Stops to focus a giant lens \u2014 blind or defeat them before the shutter clicks!",
     "maxHp": 64,
     "speed": 0.82,
     "reward": 22,
@@ -42,6 +60,15 @@
     "focusDuration": 3.4,
     "focusClarity": 8,
     "color": "#457b9d",
-    "accent": "#a8dadc"
+    "accent": "#a8dadc",
+    "sight": {
+      "range": 3.8,
+      "halfAngle": 16,
+      "shutter": 2.6,
+      "clarity": 8,
+      "stops": true,
+      "shape": "cone",
+      "color": "#fff4aa"
+    }
   }
 ]

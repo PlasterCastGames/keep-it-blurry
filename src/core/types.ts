@@ -188,6 +188,15 @@ export interface PendingSpawn {
 
 export type GamePhase = 'prep' | 'wave' | 'wave_summary' | 'victory' | 'game_over';
 
+export type SoundEventKind =
+  | 'boulder'
+  | 'beam'
+  | 'claw'
+  | 'enemy_defeated'
+  | 'camera_snap'
+  | 'blinded'
+  | 'fog_cloud';
+
 export interface GameState {
   map: MapDef;
   grid: GameGrid;
@@ -213,4 +222,5 @@ export interface GameState {
   polaroidHistory: PolaroidSummary[];
   nextUid: number;
   totalDefeated: number;
+  soundEvents: SoundEventKind[];
 }

@@ -22,3 +22,7 @@ node_modules/
 dist/
 coverage/
 *.tsbuildinfo
+
+# Godot
+.godot/
+build/

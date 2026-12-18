@@ -8,7 +8,7 @@ By accessing or using this repository, you agree to the terms below.
 
 ## 1. Source Code — MIT License
 
-Unless otherwise noted, all **source code** in this repository (e.g., files inside `/src`, scripts, shaders, build configurations, and game logic) is licensed under the MIT License:
+Unless otherwise noted, all **source code** in this repository (e.g., files inside `/src` and `/game`, scripts, shaders, build configurations, and game logic) is licensed under the MIT License:
 
 > **Copyright (c) 2026 [Your Studio Name]**
 >
