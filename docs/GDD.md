@@ -40,6 +40,8 @@ Instead of traditional Tower Defense lives/hearts and plain numeric scores, **Cl
 - Every human carries a sweeping view cone. Trees and rocks block it.
 - A cryptid in view fills that camera's shutter; a full shutter adds Clarity. Out of view, it drains.
 - All cryptids hide off the trail: Bigfoot 1 tile, Mothman 1–2, Chupacabra 1–3. A deeper Chupacabra camp covers less trail.
+- Chupacabra roam reach stays short at the start (the playtested size). A later upgrade stat can widen it.
+- Balance (2026-12-18): Mothman was too strong, so it now does 9 damage every 1.2 s at range 2.75, and blinding lasts 1.0 s. In a probe, hiding cut average Clarity from about 45 to about 18.
 - While placing, tiles are marked Hidden, Risky or Exposed: whether the next wave's cameras would get under half a shutter, at least half, or a photo.
 - Exact numbers: `assets/data/` and `docs/superpowers/specs/2026-12-17-godot-port-sight-lines-design.md`. These replace the older focus and on-path rules below.
 
